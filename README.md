@@ -130,10 +130,6 @@ docker compose exec backend npx tsx prisma/seed.ts
 docker compose exec backend npx tsx prisma/seed-tags-articles.ts
 ```
 
-### Default Admin Login
-- **URL:** http://localhost:3000/admin
-- **Email:** `admin@dekhuntv.com`
-- **Password:** `Admin@2026!`
 
 ---
 
