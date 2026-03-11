@@ -1,0 +1,107 @@
+services:
+  # ── Next.js 14 Frontend ──
+  frontend:
+    build: ./apps/frontend
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./apps/frontend:/app
+      - /app/node_modules
+      - /app/.next
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost:4000/api
+      - INTERNAL_API_URL=http://backend:4000/api
+      - WATCHPACK_POLLING=true
+    depends_on:
+      - backend
+    command: npm run dev
+    networks:
+      - dekhun-network
+
+  # ── NestJS Backend API ──
+  backend:
+    build: ./apps/backend
+    ports:
+      - "4000:4000"
+    volumes:
+      - ./apps/backend:/app
+      - /app/node_modules
+    environment:
+      - DATABASE_URL=postgresql://dekhun:secret@postgres:5432/dekhuntv?schema=public
+      - REDIS_URL=redis://redis:6379
+      - MEILI_URL=http://meilisearch:7700
+      - JWT_SECRET=changeme_in_prod
+      - FRONTEND_URL=http://localhost:3000
+      - PORT=4000
+      - NODE_ENV=development
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      meilisearch:
+        condition: service_started
+    command: npm run start:dev
+    networks:
+      - dekhun-network
+
+  # ── PostgreSQL 15 Database ──
+  postgres:
+    image: postgres:15-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: dekhun
+      POSTGRES_PASSWORD: secret
+      POSTGRES_DB: dekhuntv
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dekhun -d dekhuntv"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dekhun-network
+
+  # ── Redis 7 Cache ──
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - dekhun-network
+
+  # ── MeiliSearch (Full-text search) ──
+  meilisearch:
+    image: getmeili/meilisearch:latest
+    ports:
+      - "7700:7700"
+    environment:
+      MEILI_NO_ANALYTICS: "true"
+      MEILI_ENV: development
+    volumes:
+      - meili_data:/meili_data
+    networks:
+      - dekhun-network
+
+  # ── Adminer (DB viewer — dev only) ──
+  adminer:
+    image: adminer:latest
+    ports:
+      - "8080:8080"
+    depends_on:
+      - postgres
+    networks:
+      - dekhun-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  meili_data:
+
+networks:
+  dekhun-network:
+    driver: bridge

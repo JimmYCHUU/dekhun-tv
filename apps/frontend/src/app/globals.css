@@ -1,0 +1,78 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #FDFAF6;
+  --foreground: #1A1108;
+}
+
+body {
+  color: var(--foreground);
+  background: var(--background);
+}
+
+/* ── Prose / article body rendering ──────────────── */
+.article-body h2 {
+  @apply font-bn-serif text-2xl font-bold mt-8 mb-3 text-ink;
+}
+.article-body h3 {
+  @apply font-bn-serif text-xl font-bold mt-6 mb-2 text-ink;
+}
+.article-body p {
+  @apply mb-4 leading-[1.9] text-ink/90;
+}
+.article-body blockquote {
+  @apply border-l-4 border-brand pl-4 italic text-ink/70 my-6;
+}
+.article-body ul {
+  @apply list-disc pl-6 mb-4 space-y-1;
+}
+.article-body ol {
+  @apply list-decimal pl-6 mb-4 space-y-1;
+}
+.article-body img {
+  @apply rounded-lg my-6 w-full;
+}
+.article-body a {
+  @apply text-brand hover:text-brand-dark underline underline-offset-2 transition;
+}
+
+/* ── Breaking news ticker animation ──────────────── */
+@keyframes ticker-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+.ticker-animate {
+  animation: ticker-scroll 30s linear infinite;
+}
+.ticker-animate:hover {
+  animation-play-state: paused;
+}
+
+/* ── Utility ─────────────────────────────────────── */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .line-clamp-3 {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
+/* ── Push notification slide-up animation ─────── */
+@keyframes slide-up {
+  0% { transform: translateY(100%); opacity: 0; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+.animate-slide-up {
+  animation: slide-up 0.4s ease-out;
+}

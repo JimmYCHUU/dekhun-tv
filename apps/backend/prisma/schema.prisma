@@ -1,0 +1,238 @@
+// Dekhun TV — Prisma Schema
+// PostgreSQL database for the Dekhun TV news platform
+// SRS §7 — All 10 core tables with full column definitions
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+
+/// Article publication status workflow (SRS §5.3.2)
+enum ArticleStatus {
+  DRAFT
+  PENDING
+  PUBLISHED
+  SCHEDULED
+  ARCHIVED
+}
+
+/// User role for RBAC (SRS §5.2)
+enum Role {
+  REPORTER
+  EDITOR
+  SUPER_ADMIN
+}
+
+/// Device type for push notification subscribers
+enum DeviceType {
+  ANDROID
+  IOS
+  WEB
+}
+
+// ─────────────────────────────────────────────
+// Models
+// ─────────────────────────────────────────────
+
+/// Editorial team accounts (SRS §7.2)
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String   @db.VarChar(255)
+  email        String   @unique @db.VarChar(255)
+  passwordHash String   @map("password_hash") @db.Text
+  role         Role     @default(REPORTER)
+  isActive     Boolean  @default(true) @map("is_active")
+  avatarUrl    String?  @map("avatar_url") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  // Relations
+  articles      Article[]
+  media         Media[]
+  notifications Notification[]
+  activityLogs  ActivityLog[]
+
+  @@map("users")
+}
+
+/// News categories and sub-categories (SRS §7.2)
+model Category {
+  id        String   @id @default(uuid()) @db.Uuid
+  nameBn    String   @map("name_bn") @db.VarChar(255)
+  nameEn    String?  @map("name_en") @db.VarChar(255)
+  slug      String   @unique @db.VarChar(255)
+  parentId  String?  @map("parent_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  // Self-relation for sub-categories
+  parent   Category?  @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryHierarchy")
+
+  // Relations
+  articles Article[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+/// Free-form article tags (SRS §7.2)
+model Tag {
+  id        String   @id @default(uuid()) @db.Uuid
+  nameBn    String   @map("name_bn") @db.VarChar(255)
+  nameEn    String?  @map("name_en") @db.VarChar(255)
+  slug      String   @unique @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  // Relations
+  articleTags ArticleTag[]
+
+  @@map("tags")
+}
+
+/// News articles — the primary content entity (SRS §7.1)
+model Article {
+  id               String        @id @default(uuid()) @db.Uuid
+  slug             String        @unique @db.VarChar(255)
+  titleBn          String        @map("title_bn") @db.Text
+  titleEn          String?       @map("title_en") @db.Text
+  subHeadline      String?       @map("sub_headline") @db.Text
+  bodyBn           Json?         @map("body_bn") @db.JsonB
+  bodyEn           Json?         @map("body_en") @db.JsonB
+  featuredImageUrl String?       @map("featured_image_url") @db.Text
+  categoryId       String        @map("category_id") @db.Uuid
+  authorId         String        @map("author_id") @db.Uuid
+  status           ArticleStatus @default(DRAFT)
+  isBreaking       Boolean       @default(false) @map("is_breaking")
+  viewsCount       Int           @default(0) @map("views_count")
+  seoTitle         String?       @map("seo_title") @db.VarChar(160)
+  seoDescription   String?       @map("seo_description") @db.VarChar(320)
+  publishedAt      DateTime?     @map("published_at") @db.Timestamptz()
+  scheduledAt      DateTime?     @map("scheduled_at") @db.Timestamptz()
+  createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz()
+
+  // Relations
+  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author        User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  articleTags   ArticleTag[]
+  notifications Notification[]
+
+  // Indexes for query performance (SDD Prompt 1.2)
+  @@index([categoryId])
+  @@index([authorId])
+  @@index([status])
+  @@index([isBreaking])
+  @@index([publishedAt(sort: Desc)])
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([categoryId, status, publishedAt(sort: Desc)])
+  @@map("articles")
+}
+
+/// Many-to-many join table for articles ↔ tags (SRS §7.2)
+model ArticleTag {
+  articleId String @map("article_id") @db.Uuid
+  tagId     String @map("tag_id") @db.Uuid
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tag     Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
+  @@map("article_tags")
+}
+
+/// Media library records — images stored on Cloudflare R2 (SRS §7.2)
+model Media {
+  id         String   @id @default(uuid()) @db.Uuid
+  filename   String   @db.VarChar(512)
+  url        String   @db.Text
+  type       String   @db.VarChar(50) // MIME type e.g. image/webp
+  size       Int // File size in bytes
+  uploadedBy String   @map("uploaded_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  // Relations
+  uploader User @relation(fields: [uploadedBy], references: [id], onDelete: Restrict)
+
+  @@index([uploadedBy])
+  @@index([createdAt(sort: Desc)])
+  @@map("media")
+}
+
+/// Push notification subscribers — FCM tokens (SRS §7.2)
+model PushSubscriber {
+  id           String     @id @default(uuid()) @db.Uuid
+  fcmToken     String     @unique @map("fcm_token") @db.Text
+  deviceType   DeviceType @default(WEB) @map("device_type")
+  isActive     Boolean    @default(true) @map("is_active")
+  subscribedAt DateTime   @default(now()) @map("subscribed_at") @db.Timestamptz()
+
+  @@index([isActive])
+  @@map("push_subscribers")
+}
+
+/// Push notification send history (SRS §7.2)
+model Notification {
+  id             String   @id @default(uuid()) @db.Uuid
+  title          String   @db.VarChar(255)
+  body           String?  @db.Text
+  articleId      String?  @map("article_id") @db.Uuid
+  sentBy         String   @map("sent_by") @db.Uuid
+  recipientCount Int      @default(0) @map("recipient_count")
+  sentAt         DateTime @default(now()) @map("sent_at") @db.Timestamptz()
+
+  // Relations
+  article Article? @relation(fields: [articleId], references: [id], onDelete: SetNull)
+  sender  User     @relation(fields: [sentBy], references: [id], onDelete: Restrict)
+
+  @@index([sentAt(sort: Desc)])
+  @@index([articleId])
+  @@map("notifications")
+}
+
+/// Ad slot configuration for AdSense and direct ads (SRS §7.2)
+model AdSlot {
+  id          String    @id @default(uuid()) @db.Uuid
+  name        String    @db.VarChar(255)
+  position    String    @db.VarChar(100) // e.g. homepage_leaderboard, article_sidebar
+  codeSnippet String?   @map("code_snippet") @db.Text // AdSense embed code
+  imageUrl    String?   @map("image_url") @db.Text // Direct ad banner image
+  linkUrl     String?   @map("link_url") @db.Text // Click-through URL
+  isActive    Boolean   @default(true) @map("is_active")
+  startDate   DateTime? @map("start_date") @db.Timestamptz()
+  endDate     DateTime? @map("end_date") @db.Timestamptz()
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz()
+
+  @@index([position, isActive])
+  @@map("ad_slots")
+}
+
+/// Audit trail of all user actions in the CMS (SRS §7.2)
+model ActivityLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  action     String   @db.VarChar(100) // e.g. ARTICLE_CREATED, ARTICLE_PUBLISHED
+  targetType String?  @map("target_type") @db.VarChar(100) // e.g. Article, Media, User
+  targetId   String?  @map("target_id") @db.Uuid
+  metadata   Json?    @db.JsonB // Optional extra context
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@index([action])
+  @@index([targetType, targetId])
+  @@index([createdAt(sort: Desc)])
+  @@map("activity_logs")
+}

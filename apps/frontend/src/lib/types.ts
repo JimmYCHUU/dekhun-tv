@@ -1,0 +1,101 @@
+/** Standard API response shape matching backend { data, error, meta } */
+export interface ApiResponse<T> {
+  data: T;
+  error: string | null;
+  meta: PaginationMeta | null;
+}
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+/** Article status enum matching Prisma ArticleStatus */
+export type ArticleStatus = 'DRAFT' | 'PENDING' | 'PUBLISHED' | 'SCHEDULED' | 'ARCHIVED';
+
+/** User role enum matching Prisma Role */
+export type UserRole = 'REPORTER' | 'EDITOR' | 'SUPER_ADMIN';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  isActive?: boolean;
+  avatarUrl?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Category {
+  id: string;
+  nameBn: string;
+  nameEn?: string;
+  slug: string;
+  parentId?: string;
+  parent?: Category;
+  children?: Category[];
+}
+
+export interface Tag {
+  id: string;
+  nameBn: string;
+  nameEn?: string;
+  slug: string;
+}
+
+export interface Article {
+  id: string;
+  slug: string;
+  titleBn: string;
+  titleEn?: string;
+  subHeadline?: string;
+  bodyBn?: Record<string, unknown>;
+  bodyEn?: Record<string, unknown>;
+  featuredImageUrl?: string;
+  categoryId: string;
+  authorId: string;
+  status: ArticleStatus;
+  isBreaking: boolean;
+  viewsCount: number;
+  seoTitle?: string;
+  seoDescription?: string;
+  publishedAt?: string;
+  scheduledAt?: string;
+  createdAt: string;
+  updatedAt: string;
+  category: Category;
+  author: Pick<User, 'id' | 'name' | 'avatarUrl'>;
+  articleTags?: { tag: Tag; tagId: string }[];
+}
+
+export interface Media {
+  id: string;
+  filename: string;
+  url: string;
+  type: string;
+  size: number;
+  uploadedBy: string;
+  createdAt: string;
+  uploader: Pick<User, 'id' | 'name'>;
+}
+
+export interface Notification {
+  id: string;
+  title: string;
+  body?: string;
+  articleId?: string;
+  sentBy: string;
+  recipientCount: number;
+  sentAt: string;
+  article?: Pick<Article, 'id' | 'slug' | 'titleBn'>;
+  sender: Pick<User, 'id' | 'name'>;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  refreshToken: string;
+  user: User;
+}
