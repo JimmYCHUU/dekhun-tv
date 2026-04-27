@@ -1,4 +1,4 @@
-# ��🇩 Dekhun TV — দেখুন টিভি
+# Dekhun TV — দেখুন টিভি
 
 <p align="center">
   <img src="dekhunlogo.jpg" alt="Dekhun TV Logo" width="200" />
