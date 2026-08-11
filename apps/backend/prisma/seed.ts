@@ -17,19 +17,41 @@ const DEFAULT_CATEGORIES = [
   { nameBn: 'আন্তর্জাতিক', nameEn: 'International', slug: 'international' },
 ];
 
+const IS_PRODUCTION = process.env.NODE_ENV === 'production';
+
 async function main() {
   console.log('🌱 Seeding database...');
 
   // 1. Create default Super Admin (if not exists)
   const adminEmail = process.env.ADMIN_EMAIL || 'admin@dekhuntv.com';
-  const adminPassword = process.env.ADMIN_PASSWORD || 'Admin@2026!';
+
+  // In production there is no default password. The previous fallback
+  // ('Admin@2026!') is committed to this repository, and the container
+  // entrypoint re-runs this seed on every start — so any deployment that had
+  // not manually created an admin was reachable with published credentials.
+  const adminPassword = process.env.ADMIN_PASSWORD;
+  if (IS_PRODUCTION && !adminPassword) {
+    throw new Error(
+      'ADMIN_PASSWORD must be set when seeding with NODE_ENV=production. ' +
+        'Refusing to create a Super Admin with a default password.',
+    );
+  }
 
   const existingAdmin = await prisma.user.findUnique({
     where: { email: adminEmail },
   });
 
   if (!existingAdmin) {
-    const passwordHash = await bcrypt.hash(adminPassword, BCRYPT_ROUNDS);
+    const passwordHash = await bcrypt.hash(
+      adminPassword ?? 'Admin@2026!',
+      BCRYPT_ROUNDS,
+    );
+    if (!adminPassword) {
+      console.warn(
+        '⚠️  Using the default development admin password. ' +
+          'Set ADMIN_PASSWORD before exposing this instance to anyone.',
+      );
+    }
     await prisma.user.create({
       data: {
         name: 'Super Admin',
@@ -64,7 +86,18 @@ async function main() {
     }
   }
 
-  // 3. Create demo Editor account (dev convenience)
+  // 3–4. Demo Editor and Reporter accounts.
+  //
+  // These exist purely so a fresh developer can exercise the RBAC paths. Their
+  // passwords are committed to this repository, so they must never be created
+  // on a production instance — the entrypoint runs this seed on every start,
+  // which would silently reinstate them after any manual deletion.
+  if (IS_PRODUCTION) {
+    console.log('ℹ️  Skipping demo Editor/Reporter accounts (NODE_ENV=production)');
+    console.log('🎉 Seed complete!');
+    return;
+  }
+
   const editorEmail = 'editor@dekhuntv.com';
   const existingEditor = await prisma.user.findUnique({
     where: { email: editorEmail },
@@ -84,7 +117,6 @@ async function main() {
     console.log(`✅ Created Editor: ${editorEmail}`);
   }
 
-  // 4. Create demo Reporter account
   const reporterEmail = 'reporter@dekhuntv.com';
   const existingReporter = await prisma.user.findUnique({
     where: { email: reporterEmail },

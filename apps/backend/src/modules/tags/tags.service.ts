@@ -1,32 +1,27 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
+import { slugify, ensureUniqueSlug } from '../../common/slug.util.js';
 import type { CreateTagDto, UpdateTagDto } from './dto/index.js';
 
 @Injectable()
 export class TagsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  private generateSlug(name: string): string {
-    return name
-      .toLowerCase()
-      .trim()
-      .replace(/[\u0980-\u09FF]+/g, (match) =>
-        match
-          .replace(/অ/g, 'a').replace(/আ/g, 'aa').replace(/ই/g, 'i')
-          .replace(/উ/g, 'u').replace(/এ/g, 'e').replace(/ও/g, 'o')
-          .replace(/ক/g, 'k').replace(/খ/g, 'kh').replace(/গ/g, 'g')
-          .replace(/চ/g, 'ch').replace(/জ/g, 'j').replace(/ন/g, 'n')
-          .replace(/প/g, 'p').replace(/ব/g, 'b').replace(/ম/g, 'm')
-          .replace(/র/g, 'r').replace(/ল/g, 'l').replace(/স/g, 's')
-          .replace(/হ/g, 'h').replace(/[\u09BE-\u09CC\u09CD\u09D7]/g, ''),
-      )
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      + '-' + Date.now().toString(36);
+  /** True when some *other* tag already owns this slug. */
+  private async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
+    const found = await this.prisma.tag.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+    return Boolean(found && found.id !== exceptId);
   }
 
   async create(dto: CreateTagDto) {
-    const slug = this.generateSlug(dto.nameEn || dto.nameBn);
+    const base = dto.slug
+      ? slugify(dto.slug, 'tag')
+      : slugify(dto.nameEn || dto.nameBn, 'tag');
+    const slug = await ensureUniqueSlug(base, (s) => this.slugTaken(s));
+
     return this.prisma.tag.create({
       data: { nameBn: dto.nameBn, nameEn: dto.nameEn, slug },
     });
@@ -84,13 +79,21 @@ export class TagsService {
   }
 
   async update(id: string, dto: UpdateTagDto) {
-    await this.findById(id);
+    const existing = await this.findById(id);
     const data: Record<string, unknown> = {};
     if (dto.nameBn !== undefined) data['nameBn'] = dto.nameBn;
     if (dto.nameEn !== undefined) data['nameEn'] = dto.nameEn;
-    if (dto.nameBn || dto.nameEn) {
-      data['slug'] = this.generateSlug((dto.nameEn || dto.nameBn) as string);
+
+    // Only when explicitly supplied — renaming a tag must not change its URL.
+    if (dto.slug) {
+      const base = slugify(dto.slug, 'tag');
+      data['slug'] = await ensureUniqueSlug(
+        base,
+        (s) => this.slugTaken(s, id),
+        existing.slug,
+      );
     }
+
     return this.prisma.tag.update({ where: { id }, data });
   }
 

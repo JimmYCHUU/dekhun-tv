@@ -1,0 +1,311 @@
+{
+  "site": {
+    "name": "Dekhun TV",
+    "nameLatin": "Dekhun TV",
+    "tagline": "Bangladesh, in two languages",
+    "description": "Bangladesh's bilingual news service — politics, sport, entertainment, business and world news."
+  },
+
+  "nav": {
+    "home": "Home",
+    "video": "Video",
+    "latest": "Latest",
+    "menu": "Menu",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainNavigation": "Main navigation",
+    "skipToContent": "Skip to main content",
+    "breadcrumb": "Breadcrumb"
+  },
+
+  "category": {
+    "politics": "Politics",
+    "entertainment": "Entertainment",
+    "sports": "Sport",
+    "business": "Business",
+    "international": "World",
+    "breaking-news": "Breaking"
+  },
+
+  "section": {
+    "description": "The latest {name} news, analysis and video from Dekhun TV.",
+    "topics": "Filter by topic",
+    "allStories": "All stories",
+    "subsections": "Sub-sections",
+    "moreStories": "More stories",
+    "taggedWith": "Tagged {tag}"
+  },
+
+  "tag": {
+    "label": "Tag",
+    "description": "Every Dekhun TV story tagged {name}, newest first."
+  },
+
+  "breaking": {
+    "label": "BREAKING",
+    "region": "Breaking news",
+    "pause": "Pause",
+    "resume": "Resume"
+  },
+
+  "article": {
+    "readingTime": "{minutes} min read",
+    "views": "{count} views",
+    "publishedOn": "Published {date}",
+    "updatedOn": "Updated {date}",
+    "by": "By",
+    "tags": "Tags",
+    "related": "Related stories",
+    "seeAll": "See all",
+    "share": "Share",
+    "shareOn": "Share on {network}",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "copyFailed": "Couldn't copy the link",
+    "photoCredit": "Photo: {credit}",
+    "watch": "Watch",
+    "duration": "{minutes}:{seconds}"
+  },
+
+  "time": {
+    "justNow": "Just now",
+    "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
+    "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
+    "daysAgo": "{count, plural, one {# day ago} other {# days ago}}"
+  },
+
+  "sidebar": {
+    "mostRead": "Most read",
+    "latest": "Latest",
+    "editorsPicks": "Editor's picks"
+  },
+
+  "home": {
+    "latestNews": "Latest news",
+    "topStories": "Top stories",
+    "moreIn": "More in {category}"
+  },
+
+  "search": {
+    "title": "Search news",
+    "placeholder": "Search news…",
+    "inputPlaceholder": "What are you looking for? Type in English or বাংলা…",
+    "submit": "Search",
+    "label": "Search news",
+    "suggestions": "Search suggestions",
+    "allResults": "All results for “{query}”",
+    "resultsFound": "{count, plural, one {# result} other {# results}} found",
+    "searching": "Searching…",
+    "noResults": "No results found",
+    "noResultsHint": "Try a different keyword",
+    "failed": "Search is unavailable. Please try again.",
+    "allCategories": "All sections",
+    "categoryFilter": "Filter by section",
+    "dateFilter": "Filter by date",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "applyDate": "Apply dates",
+    "clearFilters": "Clear filters",
+    "clear": "Clear search",
+    "filters": "Filters",
+    "sort": "Sort by",
+    "sortRelevance": "Relevance",
+    "sortNewest": "Newest first",
+    "sortOldest": "Oldest first",
+    "took": "({ms}ms)",
+    "prompt": "What are you looking for?",
+    "promptHint": "Search headlines, topics and the people in the news."
+  },
+
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page}",
+    "pageOf": "Page {page} of {total}",
+    "goToPage": "Go to page {page}",
+    "label": "Pagination"
+  },
+
+  "footer": {
+    "categories": "Sections",
+    "social": "Dekhun TV on social media",
+    "about": "About us",
+    "contact": "Contact",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "company": "Dekhun TV",
+    "stayConnected": "Stay connected",
+    "subscribeDesc": "Subscribe to get breaking news notifications.",
+    "subscribe": "Subscribe",
+    "followOn": "Follow us on {network}",
+    "allRights": "All rights reserved.",
+    "copyright": "© {year} Dekhun TV"
+  },
+
+  "push": {
+    "title": "Get breaking news alerts",
+    "description": "Turn on notifications to hear the important stories first.",
+    "accept": "Turn on",
+    "later": "Not now",
+    "loading": "Please wait…",
+    "dismiss": "Dismiss",
+    "blocked": "Notifications are blocked in your browser.",
+    "failed": "We couldn't turn notifications on. Please try again shortly.",
+    "subscribed": "Notifications are on"
+  },
+
+  "ad": {
+    "label": "Advertisement",
+    "placeholder": "Ad slot · {size}"
+  },
+
+  "pages": {
+    "draftNoticeTitle": "Draft page",
+    "draftNoticeBody": "The text on this page is placeholder copy. Dekhun TV must supply its own final wording before this page is published.",
+    "toBeSupplied": "To be supplied"
+  },
+
+  "about": {
+    "title": "About us",
+    "metaDescription": "About Dekhun TV — our purpose, our newsroom and our editorial standards.",
+    "lede": "Dekhun TV publishes in both Bengali and English. The descriptions on this page are not final.",
+    "sections": {
+      "mission": {
+        "title": "Our purpose",
+        "body": "The outlet's own account of why Dekhun TV exists, what it promises readers and the journalism it prioritises goes here."
+      },
+      "newsroom": {
+        "title": "Our newsroom",
+        "body": "Introduce the editorial team, reporters and bureaux, and explain how stories are chosen."
+      },
+      "standards": {
+        "title": "Editorial standards",
+        "body": "Set out how facts are verified, how sources are used, and how impartiality and conflicts of interest are handled."
+      },
+      "corrections": {
+        "title": "Corrections",
+        "body": "Describe how errors are corrected, how corrections are marked, and how readers are told about them."
+      },
+      "ownership": {
+        "title": "Ownership and publisher",
+        "body": "Ownership, publisher and registration details are to be supplied by Dekhun TV. Nothing has been assumed or invented here."
+      }
+    }
+  },
+
+  "contact": {
+    "title": "Contact",
+    "metaDescription": "Contact Dekhun TV — newsdesk, advertising, corrections and office.",
+    "lede": "Real addresses, phone numbers and email addresses have not been added yet. Dekhun TV must supply them before this page is published.",
+    "sections": {
+      "newsroom": {
+        "title": "Newsdesk",
+        "body": "The address for news tips, information and story submissions goes here."
+      },
+      "advertising": {
+        "title": "Advertising",
+        "body": "Contact details for advertising and commercial enquiries go here."
+      },
+      "corrections": {
+        "title": "Corrections and complaints",
+        "body": "Explain where and how to report an error in a story."
+      },
+      "office": {
+        "title": "Office",
+        "body": "The head office address and opening hours are to be supplied by Dekhun TV."
+      }
+    }
+  },
+
+  "privacy": {
+    "title": "Privacy policy",
+    "metaDescription": "What Dekhun TV collects and how it is used.",
+    "lede": "This policy is a draft. It needs legal review and Dekhun TV's own final wording before publication.",
+    "sections": {
+      "collection": {
+        "title": "What we collect",
+        "body": "A complete list of what is collected, why it is collected and how long it is kept goes here."
+      },
+      "notifications": {
+        "title": "Push notifications",
+        "body": "If you grant permission, your browser's notification token is stored on our servers so that breaking news can be sent to you. You can withdraw permission at any time in your browser settings."
+      },
+      "storage": {
+        "title": "Cookies and browser storage",
+        "body": "Your language and theme preference, and your choice about notifications, are stored in your own browser. If additional cookies are used for advertising or measurement, list them here."
+      },
+      "thirdParty": {
+        "title": "Third-party services",
+        "body": "Name the third-party services used for advertising, analytics or notifications, and link to their policies."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "Explain how a reader can ask to see, correct or delete the information held about them."
+      }
+    }
+  },
+
+  "terms": {
+    "title": "Terms of use",
+    "metaDescription": "The terms on which the Dekhun TV website may be used.",
+    "lede": "These terms are a draft. They need legal review and Dekhun TV's own final wording before publication.",
+    "sections": {
+      "acceptance": {
+        "title": "Acceptance",
+        "body": "State clearly which terms a reader accepts by using the site."
+      },
+      "content": {
+        "title": "Use of content",
+        "body": "Set out how stories, photographs and video may be used beyond personal reading."
+      },
+      "copyright": {
+        "title": "Copyright",
+        "body": "Cover ownership, the rules for quotation, and how to report an infringement."
+      },
+      "liability": {
+        "title": "Limits of liability",
+        "body": "Limits relating to accuracy and to external links are to be drafted with legal advice."
+      },
+      "changes": {
+        "title": "Changes to these terms",
+        "body": "Explain how readers will be told when these terms change."
+      }
+    }
+  },
+
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggle": "Change theme",
+    "current": "Theme: {mode}"
+  },
+
+  "language": {
+    "label": "Language",
+    "switchTo": "Read in {language}",
+    "short": {
+      "bn": "বাং",
+      "en": "EN"
+    }
+  },
+
+  "error": {
+    "title": "Something went wrong",
+    "description": "We couldn't load this page. Please try again.",
+    "retry": "Try again",
+    "goHome": "Back to front page",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you're looking for has moved, or never existed.",
+    "offline": "We can't load the news right now. Check your connection.",
+    "emptyCategory": "Nothing has been published in this section yet.",
+    "emptyTag": "No stories carry this tag yet.",
+    "browseSections": "Browse sections"
+  },
+
+  "loading": {
+    "articles": "Loading stories",
+    "generic": "Loading"
+  }
+}

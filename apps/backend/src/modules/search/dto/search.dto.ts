@@ -1,35 +1,49 @@
-import { IsString, IsOptional, IsNumber, Min } from 'class-validator';
-import { Type } from 'class-transformer';
+import { IsString, IsOptional, IsIn, MaxLength } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { PaginationQueryDto } from '../../../common/dto/pagination.dto.js';
 
-export class SearchQueryDto {
+/** Longest query we will hand to MeiliSearch — beyond this it is not a search. */
+const MAX_QUERY_LENGTH = 200;
+
+/**
+ * `?lang=` and `?sort=` arrive as empty strings from URL builders that always
+ * set the key. @IsOptional() only skips null/undefined, so without this an
+ * empty value would fail @IsIn and 400 a perfectly ordinary request.
+ */
+const emptyToUndefined = ({ value }: { value: unknown }) =>
+  value === '' ? undefined : value;
+
+export class SearchQueryDto extends PaginationQueryDto {
   @IsString()
-  q!: string;
+  @IsOptional()
+  @MaxLength(MAX_QUERY_LENGTH)
+  q?: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(128)
   category?: string;
 
-  @IsString()
+  @IsIn(['bn', 'en'])
   @IsOptional()
+  @Transform(emptyToUndefined)
   lang?: 'bn' | 'en';
 
+  // Kept as a loose string rather than @IsISO8601 so the service owns date
+  // parsing (and its end-of-day handling for `to`) in one place.
   @IsString()
   @IsOptional()
-  from?: string; // ISO date string
+  @MaxLength(40)
+  from?: string;
 
   @IsString()
   @IsOptional()
-  to?: string; // ISO date string
+  @MaxLength(40)
+  to?: string;
 
-  @IsNumber()
-  @Type(() => Number)
-  @Min(1)
+  /** Result ordering. Defaults to relevance — see SearchService.search(). */
+  @IsIn(['relevance', 'newest', 'oldest'])
   @IsOptional()
-  page?: number;
-
-  @IsNumber()
-  @Type(() => Number)
-  @Min(1)
-  @IsOptional()
-  limit?: number;
+  @Transform(emptyToUndefined)
+  sort?: 'relevance' | 'newest' | 'oldest';
 }

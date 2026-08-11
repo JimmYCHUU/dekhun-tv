@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { ActivityLogService } from '../activity-log/activity-log.service.js';
+import { slugify, ensureUniqueSlug } from '../../common/slug.util.js';
 import type { CreateCategoryDto, UpdateCategoryDto } from './dto/index.js';
 
 /** Default categories that cannot be deleted (SRS §5.5) */
@@ -24,27 +25,43 @@ export class CategoriesService {
     private readonly activityLogService: ActivityLogService,
   ) {}
 
-  private generateSlug(name: string): string {
-    return name
-      .toLowerCase()
-      .trim()
-      .replace(/[\u0980-\u09FF]+/g, (match) =>
-        match
-          .replace(/অ/g, 'a').replace(/আ/g, 'aa').replace(/ই/g, 'i')
-          .replace(/উ/g, 'u').replace(/এ/g, 'e').replace(/ও/g, 'o')
-          .replace(/ক/g, 'k').replace(/খ/g, 'kh').replace(/গ/g, 'g')
-          .replace(/চ/g, 'ch').replace(/জ/g, 'j').replace(/ট/g, 't')
-          .replace(/ড/g, 'd').replace(/ন/g, 'n').replace(/প/g, 'p')
-          .replace(/ব/g, 'b').replace(/ম/g, 'm').replace(/র/g, 'r')
-          .replace(/ল/g, 'l').replace(/শ/g, 'sh').replace(/স/g, 's')
-          .replace(/হ/g, 'h').replace(/[\u09BE-\u09CC\u09CD\u09D7]/g, ''),
-      )
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '');
+  /** True when some *other* category already owns this slug. */
+  private async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
+    const found = await this.prisma.category.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+    return Boolean(found && found.id !== exceptId);
+  }
+
+  /**
+   * Walk up from `candidateId` to see whether `ancestorId` sits above it.
+   * Used to reject parent assignments that would create a cycle.
+   */
+  private async isDescendantOf(
+    candidateId: string,
+    ancestorId: string,
+  ): Promise<boolean> {
+    let cursor: string | null = candidateId;
+    // Bounded so an already-corrupt cycle in the data cannot spin forever.
+    for (let depth = 0; cursor && depth < 50; depth += 1) {
+      if (cursor === ancestorId) return true;
+      const parent: { parentId: string | null } | null =
+        await this.prisma.category.findUnique({
+          where: { id: cursor },
+          select: { parentId: true },
+        });
+      cursor = parent?.parentId ?? null;
+    }
+    return false;
   }
 
   async create(dto: CreateCategoryDto, userId?: string) {
-    const slug = this.generateSlug(dto.nameEn || dto.nameBn);
+    const base = dto.slug
+      ? slugify(dto.slug, 'category')
+      : slugify(dto.nameEn || dto.nameBn, 'category');
+    const slug = await ensureUniqueSlug(base, (s) => this.slugTaken(s));
+
     const category = await this.prisma.category.create({
       data: {
         nameBn: dto.nameBn,
@@ -100,13 +117,37 @@ export class CategoriesService {
   }
 
   async update(id: string, dto: UpdateCategoryDto, userId?: string) {
-    await this.findById(id);
+    const existing = await this.findById(id);
+
+    // Guard the self-relation: a category cannot be its own parent, and it
+    // cannot adopt one of its own descendants (which would create a cycle that
+    // hangs any client-side tree walk).
+    if (dto.parentId) {
+      if (dto.parentId === id) {
+        throw new BadRequestException('A category cannot be its own parent');
+      }
+      if (await this.isDescendantOf(dto.parentId, id)) {
+        throw new BadRequestException(
+          'Cannot set a descendant category as the parent',
+        );
+      }
+    }
+
     const data: Record<string, unknown> = {};
     if (dto.nameBn !== undefined) data['nameBn'] = dto.nameBn;
     if (dto.nameEn !== undefined) data['nameEn'] = dto.nameEn;
     if (dto.parentId !== undefined) data['parentId'] = dto.parentId;
-    if (dto.nameBn || dto.nameEn) {
-      data['slug'] = this.generateSlug((dto.nameEn || dto.nameBn) as string);
+
+    // Only touch the slug when the editor explicitly supplied one. Renaming a
+    // category must not silently change its public URL — that would 404 every
+    // indexed and shared link to the section.
+    if (dto.slug) {
+      const base = slugify(dto.slug, 'category');
+      data['slug'] = await ensureUniqueSlug(
+        base,
+        (s) => this.slugTaken(s, id),
+        existing.slug,
+      );
     }
 
     const category = await this.prisma.category.update({

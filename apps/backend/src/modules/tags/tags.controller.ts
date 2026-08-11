@@ -10,6 +10,7 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import { SkipThrottle } from '@nestjs/throttler';
 import { Role } from '@prisma/client';
 import { TagsService } from './tags.service.js';
 import { CreateTagDto, UpdateTagDto } from './dto/index.js';
@@ -19,6 +20,16 @@ import { Roles } from '../auth/decorators/index.js';
 
 // ─── PUBLIC ENDPOINTS ──────────────────────────────────
 
+/**
+ * Public read endpoint — exempt from the global throttler.
+ *
+ * Server-side rendering means one visitor's page view arrives as several
+ * requests from a single origin (the frontend container), so a shared per-IP
+ * bucket would cap the entire site at a handful of renders per minute and
+ * serve 429s — which the frontend turns into 404s for crawlers. Read traffic
+ * is protected by caching and by the edge, not by this guard.
+ */
+@SkipThrottle()
 @Controller('tags')
 export class TagsPublicController {
   constructor(private readonly tagsService: TagsService) {}

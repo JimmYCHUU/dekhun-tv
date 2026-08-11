@@ -1,1 +1,1 @@
-export { SearchQueryDto } from './search.dto';
+export { SearchQueryDto } from './search.dto.js';

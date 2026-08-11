@@ -40,20 +40,29 @@ export class ActivityLogService {
    * Retrieve activity logs with pagination and optional filters.
    */
   async findAll(params: {
-    page?: number;
-    limit?: number;
+    page: number;
+    limit: number;
     userId?: string;
     action?: string;
     targetType?: string;
+    targetId?: string;
+    from?: Date;
+    to?: Date;
   }) {
-    const page = params.page ?? 1;
-    const limit = params.limit ?? 50;
+    const { page, limit } = params;
     const skip = (page - 1) * limit;
 
     const where: Prisma.ActivityLogWhereInput = {};
     if (params.userId) where.userId = params.userId;
     if (params.action) where.action = params.action;
     if (params.targetType) where.targetType = params.targetType;
+    if (params.targetId) where.targetId = params.targetId;
+    if (params.from || params.to) {
+      where.createdAt = {
+        ...(params.from ? { gte: params.from } : {}),
+        ...(params.to ? { lte: params.to } : {}),
+      };
+    }
 
     const [logs, total] = await Promise.all([
       this.prisma.activityLog.findMany({

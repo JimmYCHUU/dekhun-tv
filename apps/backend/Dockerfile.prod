@@ -11,10 +11,14 @@ WORKDIR /app
 # Install system dependencies for Prisma + bcrypt + sharp
 RUN apk add --no-cache openssl python3 make g++
 
-# Install dependencies
+# Install dependencies.
+# Full install first (needed to build), then a pruned copy for the runtime
+# image. `--omit=dev` replaces the deprecated `--only=production`.
 COPY package.json package-lock.json* ./
-RUN npm ci --only=production && cp -R node_modules prod_modules
 RUN npm ci
+RUN cp -R node_modules all_modules && npm prune --omit=dev && \
+    cp -R node_modules prod_modules && rm -rf node_modules && \
+    mv all_modules node_modules
 
 # Generate Prisma client
 COPY prisma ./prisma/
@@ -41,14 +45,24 @@ COPY --from=builder /app/prod_modules ./node_modules
 COPY --from=builder /app/package.json ./
 COPY --from=builder /app/prisma ./prisma
 COPY --from=builder /app/prisma.config.ts ./
+COPY docker-entrypoint.prod.sh /usr/local/bin/docker-entrypoint.sh
 
 # Generate Prisma client in production image
 RUN npx prisma generate
 
-# Create non-root user
+# Create non-root user, then hand it ownership of the writable paths.
+# Without this, `uploads/` sits under a root-owned /app and every media upload
+# fails with EACCES once the process drops to `nestjs`.
 RUN addgroup --system --gid 1001 nodejs && \
-    adduser --system --uid 1001 nestjs
+    adduser --system --uid 1001 nestjs && \
+    mkdir -p /app/uploads && \
+    chown -R nestjs:nodejs /app/uploads && \
+    chmod +x /usr/local/bin/docker-entrypoint.sh
+
 USER nestjs
+
+# Declared so an unmounted deploy still keeps media out of the container layer.
+VOLUME ["/app/uploads"]
 
 EXPOSE 4000
 
@@ -56,4 +70,5 @@ EXPOSE 4000
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
   CMD wget --spider -q http://localhost:4000/api/health || exit 1
 
+ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "dist/main.js"]

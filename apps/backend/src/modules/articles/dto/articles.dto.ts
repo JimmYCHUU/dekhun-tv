@@ -10,6 +10,7 @@ import {
   IsDateString,
 } from 'class-validator';
 import { ArticleStatus } from '@prisma/client';
+import { PaginationQueryDto } from '../../../common/dto/pagination.dto.js';
 
 /** POST /admin/articles — create a new article */
 export class CreateArticleDto {
@@ -118,4 +119,73 @@ export class UpdateStatusDto {
 export class ToggleBreakingDto {
   @IsBoolean()
   isBreaking!: boolean;
+}
+
+/**
+ * GET /articles — public list query.
+ *
+ * `status`, `sort` and `order` are declared but unused. The global
+ * ValidationPipe runs with `forbidNonWhitelisted`, so an undeclared parameter is
+ * a 400 — and these three appear on links already in the wild. `status` in
+ * particular is validated and then deliberately ignored: the public list is
+ * hard-filtered to PUBLISHED in the service, and letting a raw string through to
+ * Prisma turned `?status=nonsense` into a 500.
+ */
+export class FindPublishedQueryDto extends PaginationQueryDto {
+  @IsString()
+  @IsOptional()
+  category?: string;
+
+  @IsString()
+  @IsOptional()
+  tag?: string;
+
+  @IsString()
+  @IsOptional()
+  lang?: string;
+
+  @IsEnum(ArticleStatus)
+  @IsOptional()
+  status?: ArticleStatus;
+
+  @IsString()
+  @IsOptional()
+  sort?: string;
+
+  @IsString()
+  @IsOptional()
+  order?: string;
+}
+
+/**
+ * GET /admin/articles — admin list query with filters.
+ *
+ * `sort` and `order` are declared for the same reason as on the public DTO: the
+ * admin list and the dashboard both send `sort=createdAt&order=desc`, and under
+ * `forbidNonWhitelisted` an undeclared query parameter is a 400 — which would
+ * take out both screens entirely. The service always orders by `createdAt desc`,
+ * so they are accepted and ignored.
+ */
+export class FindArticlesQueryDto extends PaginationQueryDto {
+  @IsEnum(ArticleStatus)
+  @IsOptional()
+  status?: ArticleStatus;
+
+  // Reaches Prisma as `where.categoryId`, where a non-UUID is a 500 rather than
+  // an empty result.
+  @IsUUID()
+  @IsOptional()
+  categoryId?: string;
+
+  @IsString()
+  @IsOptional()
+  search?: string;
+
+  @IsString()
+  @IsOptional()
+  sort?: string;
+
+  @IsString()
+  @IsOptional()
+  order?: string;
 }

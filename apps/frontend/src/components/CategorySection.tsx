@@ -1,147 +1,105 @@
-'use client';
+import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/routing';
+import ArticleCard from '@/components/ArticleCard';
+import type { Article, Category } from '@/lib/types';
+import type { Locale } from '@/i18n/routing';
 
-import Link from 'next/link';
-import Image from 'next/image';
-import type { Article } from '@/lib/types';
-import { useLanguage } from '@/lib/language-context';
+/**
+ * One section block on the front page.
+ *
+ * A **server component** taking the category object rather than a slug: the old
+ * one took a slug and looked the name up in a hardcoded translation table, so a
+ * section created in the CMS rendered with a missing-key placeholder for a
+ * heading.
+ *
+ * The block is deliberately asymmetric — one lead and a divided list — because
+ * an even row of identical cards states that every story in the section carries
+ * the same weight, which is never true and is the fastest way to make a news
+ * page look automated.
+ */
 
-function timeAgo(dateStr: string | undefined, lang: string): string {
-  if (!dateStr) return '';
-  const diff = Date.now() - new Date(dateStr).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return lang === 'en' ? 'Just now' : 'এইমাত্র';
-  if (mins < 60) return lang === 'en' ? `${mins} min ago` : `${mins} মিনিট আগে`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return lang === 'en' ? `${hrs} hour${hrs > 1 ? 's' : ''} ago` : `${hrs} ঘণ্টা আগে`;
-  const days = Math.floor(hrs / 24);
-  return lang === 'en' ? `${days} day${days > 1 ? 's' : ''} ago` : `${days} দিন আগে`;
+interface CategorySectionProps {
+  category: Category;
+  articles: Article[];
+  locale: Locale;
 }
 
-export default function CategorySection({
-  slug,
+export default async function CategorySection({
+  category,
   articles,
-}: {
-  slug: string;
-  articles: Article[];
-}) {
-  const { lang, t, articleTitle } = useLanguage();
-
+  locale,
+}: CategorySectionProps) {
   if (articles.length === 0) return null;
 
-  const categoryName = (a: Article) =>
-    a.category
-      ? lang === 'en'
-        ? (a.category.nameEn ?? a.category.nameBn)
-        : a.category.nameBn
-      : '';
+  const t = await getTranslations('article');
 
-  const featured = articles[0];
-  const rest = articles.slice(1, 4);
+  const name =
+    locale === 'en' ? (category.nameEn ?? category.nameBn) : category.nameBn;
+  const headingId = `section-${category.slug}`;
+  const [lead, ...rest] = articles;
+  const supporting = rest.slice(0, 3);
+  // A section holding one story must not leave five of twelve columns empty.
+  const hasSupporting = supporting.length > 0;
 
   return (
-    <section className="mb-10">
-      {/* Section header with red accent line */}
-      <div className="border-b-2 border-brand mb-5">
-        <div className="flex items-center justify-between pb-2">
-          <h2 className="font-bn-serif text-xl font-bold text-ink">
-            {t(slug)}
-          </h2>
-          <Link
-            href={`/${slug}`}
-            className="text-sm font-medium text-brand hover:text-brand-dark transition font-ui"
+    <section aria-labelledby={headingId}>
+      {/* ── Section rule ───────────────────────────────────────────────────
+          Heading and "see all" share one link. Two links to the same URL a few
+          pixels apart is a needless extra stop for anyone tabbing or swiping
+          through the page. */}
+      <div className="border-t-2 border-content">
+        <Link
+          href={`/${category.slug}`}
+          className="group flex items-baseline justify-between gap-4 pb-6 pt-3.5"
+        >
+          <h2
+            id={headingId}
+            className="flex items-center gap-2.5 font-bn-display text-head-md font-bold text-content"
           >
-            {t('see_all')} →
-          </Link>
-        </div>
+            <span className="h-[1.1em] w-1 shrink-0 bg-accent" aria-hidden="true" />
+            {name}
+          </h2>
+          <span className="shrink-0 text-label-sm font-semibold uppercase text-content-secondary transition-colors duration-fast ease-out motion-safe:group-hover:text-content-accent">
+            {t('seeAll')}
+            <span
+              aria-hidden="true"
+              className="ms-1.5 inline-block transition-transform duration-menu ease-out motion-safe:group-hover:translate-x-0.5"
+            >
+              →
+            </span>
+          </span>
+        </Link>
       </div>
 
-      {/* Bento: Large featured left + list of small items right */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-5">
-        {/* Featured article — large card */}
-        <div className="lg:col-span-3">
-          <Link
-            href={`/${featured.category?.slug ?? 'news'}/${featured.slug}`}
-            className="group block"
-          >
-            {featured.featuredImageUrl && (
-              <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-subtle mb-3">
-                <Image
-                  src={featured.featuredImageUrl}
-                  alt={articleTitle(featured.titleBn, featured.titleEn)}
-                  fill
-                  className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                  sizes="(max-width: 1024px) 100vw, 60vw"
-                  unoptimized
-                />
-                {/* Category + subcategory overlay */}
-                <div className="absolute top-3 left-3 flex gap-1.5">
-                  {featured.category && (
-                    <span className="px-2.5 py-0.5 bg-brand text-white text-[11px] font-bold rounded font-ui">
-                      {categoryName(featured)}
-                    </span>
-                  )}
-                </div>
-              </div>
-            )}
-            <h3 className="font-bn-serif text-xl md:text-2xl font-bold text-ink leading-snug group-hover:text-brand transition line-clamp-2 mb-2">
-              {articleTitle(featured.titleBn, featured.titleEn)}
-            </h3>
-            {featured.subHeadline && (
-              <p className="text-sm text-ink/60 font-bn-sans line-clamp-2 mb-2">
-                {featured.subHeadline}
-              </p>
-            )}
-            <span className="text-xs text-ink/40 font-ui">
-              {timeAgo(featured.publishedAt ?? featured.createdAt, lang)}
-            </span>
-          </Link>
-        </div>
+      <div className="grid gap-x-10 gap-y-8 lg:grid-cols-12">
+        <ArticleCard
+          article={lead}
+          locale={locale}
+          variant="stacked"
+          size="lg"
+          showDeck
+          imageSizes={
+            hasSupporting
+              ? '(max-width: 1024px) 100vw, 55vw'
+              : '(max-width: 1024px) 100vw, 82rem'
+          }
+          className={hasSupporting ? 'lg:col-span-7' : 'lg:col-span-12'}
+        />
 
-        {/* Right column — stacked list items with thumbnails */}
-        <div className="lg:col-span-2 flex flex-col divide-y divide-subtle">
-          {rest.map((article) => (
-            <Link
-              key={article.id}
-              href={`/${article.category?.slug ?? 'news'}/${article.slug}`}
-              className="group flex gap-4 py-4 first:pt-0 last:pb-0"
-            >
-              {/* Text */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1.5">
-                  {article.category && (
-                    <span className="text-[11px] font-bold text-brand font-ui">
-                      {categoryName(article)}
-                    </span>
-                  )}
-                </div>
-                <h4 className="font-bn-serif text-base font-bold text-ink leading-snug group-hover:text-brand transition line-clamp-2 mb-1.5">
-                  {articleTitle(article.titleBn, article.titleEn)}
-                </h4>
-                {article.subHeadline && (
-                  <p className="text-xs text-ink/50 font-bn-sans line-clamp-2 mb-1">
-                    {article.subHeadline}
-                  </p>
-                )}
-                <span className="text-[11px] text-ink/40 font-ui">
-                  {timeAgo(article.publishedAt ?? article.createdAt, lang)}
-                </span>
-              </div>
-              {/* Thumbnail */}
-              {article.featuredImageUrl && (
-                <div className="shrink-0 relative w-28 h-20 rounded-lg overflow-hidden bg-subtle">
-                  <Image
-                    src={article.featuredImageUrl}
-                    alt={articleTitle(article.titleBn, article.titleEn)}
-                    fill
-                    className="object-cover transition-transform duration-500 group-hover:scale-[1.05]"
-                    sizes="112px"
-                    unoptimized
-                  />
-                </div>
-              )}
-            </Link>
-          ))}
-        </div>
+        {hasSupporting && (
+          <ul className="divide-y divide-line lg:col-span-5">
+            {supporting.map((article) => (
+              <li key={article.id} className="py-4 first:pt-0 last:pb-0">
+                <ArticleCard
+                  article={article}
+                  locale={locale}
+                  variant="inline"
+                  size="sm"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

@@ -5,7 +5,10 @@
  * strike, link, code).
  */
 export function renderTipTapJson(doc: TipTapDoc): string {
-  if (!doc || !doc.content) return '';
+  // `content` is unvalidated JSON from the database, so it is not safe to
+  // assume it is an array — a string here would throw during render, and with
+  // no error boundary that takes the whole article page down.
+  if (!doc || !Array.isArray(doc.content)) return '';
   return doc.content.map(renderNode).join('');
 }
 
@@ -32,7 +35,12 @@ function renderNode(node: TipTapNode): string {
     case 'paragraph':
       return `<p>${renderChildren(node)}</p>`;
     case 'heading': {
-      const level = (node.attrs?.level as number) ?? 2;
+      // `as number` is a compile-time cast only — at runtime this is whatever
+      // JSON was stored. Splicing it straight into the tag name allowed
+      // arbitrary attributes (and therefore script) to be injected via a
+      // crafted body payload. Coerce and clamp to a real heading level.
+      const raw = Number(node.attrs?.level);
+      const level = Number.isInteger(raw) && raw >= 1 && raw <= 6 ? raw : 2;
       return `<h${level}>${renderChildren(node)}</h${level}>`;
     }
     case 'bulletList':
@@ -44,9 +52,12 @@ function renderNode(node: TipTapNode): string {
     case 'blockquote':
       return `<blockquote>${renderChildren(node)}</blockquote>`;
     case 'image': {
-      const src = (node.attrs?.src as string) ?? '';
-      const alt = (node.attrs?.alt as string) ?? '';
-      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" />`;
+      const src = safeUrl(node.attrs?.src);
+      if (!src) return '';
+      const alt = typeof node.attrs?.alt === 'string' ? node.attrs.alt : '';
+      // `loading`/`decoding` keep body images off the critical path; browsers
+      // need no dimensions here because .article-body constrains the width.
+      return `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" decoding="async" />`;
     }
     case 'hardBreak':
       return '<br />';
@@ -59,8 +70,33 @@ function renderNode(node: TipTapNode): string {
 }
 
 function renderChildren(node: TipTapNode): string {
-  if (!node.content) return '';
+  if (!Array.isArray(node.content)) return '';
   return node.content.map(renderNode).join('');
+}
+
+/**
+ * Allow only URLs that cannot execute script.
+ *
+ * `escapeHtml` alone is not enough for an `href` or `src`: it leaves
+ * `javascript:alert(1)` completely intact, since that string contains no
+ * characters that need escaping. Returns null when the URL should be dropped.
+ */
+function safeUrl(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+
+  // Relative URLs and fragments are always fine.
+  if (/^(\/|#|\.\/|\.\.\/)/.test(trimmed)) return trimmed;
+
+  // Reject any scheme outside the explicit allowlist. Note the character class
+  // also catches obfuscation like "java\tscript:" that browsers still honour.
+  const scheme = trimmed.match(/^([a-z][a-z0-9+.-]*)\s*:/i);
+  if (!scheme) return trimmed; // schemeless, e.g. "example.com/path"
+
+  return ['http', 'https', 'mailto', 'tel'].includes(scheme[1].toLowerCase())
+    ? trimmed
+    : null;
 }
 
 function renderText(node: TipTapNode): string {
@@ -85,8 +121,11 @@ function renderText(node: TipTapNode): string {
         html = `<code>${html}</code>`;
         break;
       case 'link': {
-        const href = (mark.attrs?.href as string) ?? '#';
-        html = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer">${html}</a>`;
+        // Drop the anchor entirely rather than emitting a javascript: href.
+        const href = safeUrl(mark.attrs?.href);
+        if (href) {
+          html = `<a href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer nofollow">${html}</a>`;
+        }
         break;
       }
     }
@@ -95,11 +134,12 @@ function renderText(node: TipTapNode): string {
 }
 
 function escapeHtml(str: string): string {
-  return str
+  return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 /**
