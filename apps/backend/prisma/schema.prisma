@@ -45,20 +45,30 @@ enum DeviceType {
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   name         String   @db.VarChar(255)
+  /// Bengali form of the byline. Without this, English pages showed a Bengali
+  /// author name and vice versa — the byline was the one piece of article
+  /// metadata with no language variant at all.
+  nameBn       String?  @map("name_bn") @db.VarChar(255)
   email        String   @unique @db.VarChar(255)
   passwordHash String   @map("password_hash") @db.Text
   role         Role     @default(REPORTER)
   isActive     Boolean  @default(true) @map("is_active")
   avatarUrl    String?  @map("avatar_url") @db.Text
+  /// Short standfirst shown on author pages and under bylines.
+  bioBn        String?  @map("bio_bn") @db.Text
+  bioEn        String?  @map("bio_en") @db.Text
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz()
 
   // Relations
-  articles      Article[]
-  media         Media[]
-  notifications Notification[]
-  activityLogs  ActivityLog[]
+  articles         Article[]
+  media            Media[]
+  notifications    Notification[]
+  activityLogs     ActivityLog[]
+  articleRevisions ArticleRevision[]
 
+  // Admin list orders by createdAt and searches name/email.
+  @@index([createdAt(sort: Desc)])
   @@map("users")
 }
 
@@ -80,6 +90,8 @@ model Category {
   articles Article[]
 
   @@index([parentId])
+  // findAll orders by nameBn; without this it is a sort over a full scan.
+  @@index([nameBn])
   @@map("categories")
 }
 
@@ -95,6 +107,11 @@ model Tag {
   // Relations
   articleTags ArticleTag[]
 
+  // Tag lists order by nameBn and were doing a full scan.
+  @@index([nameBn])
+  // Previously nothing stopped creating "রাজনীতি" twice — the slug carried a
+  // timestamp suffix, so duplicates got distinct slugs and silently accumulated.
+  @@unique([nameBn])
   @@map("tags")
 }
 
@@ -105,9 +122,26 @@ model Article {
   titleBn          String        @map("title_bn") @db.Text
   titleEn          String?       @map("title_en") @db.Text
   subHeadline      String?       @map("sub_headline") @db.Text
+  /// English standfirst. Previously `subHeadline` was single-language, so the
+  /// English site rendered a Bengali deck under an English headline.
+  subHeadlineEn    String?       @map("sub_headline_en") @db.Text
   bodyBn           Json?         @map("body_bn") @db.JsonB
   bodyEn           Json?         @map("body_en") @db.JsonB
   featuredImageUrl String?       @map("featured_image_url") @db.Text
+  /// Caption, credit and alt text for the lead image. Alt in particular was
+  /// absent end-to-end, so every hero image on the site was unlabelled.
+  featuredImageAltBn     String? @map("featured_image_alt_bn") @db.Text
+  featuredImageAltEn     String? @map("featured_image_alt_en") @db.Text
+  featuredImageCaptionBn String? @map("featured_image_caption_bn") @db.Text
+  featuredImageCaptionEn String? @map("featured_image_caption_en") @db.Text
+  featuredImageCredit    String? @map("featured_image_credit") @db.VarChar(255)
+
+  /// Video fields. Dekhun TV is a broadcast brand but had no video support at
+  /// all, so the "watch" side of the product could not be expressed.
+  videoUrl         String?       @map("video_url") @db.Text
+  videoThumbnailUrl String?      @map("video_thumbnail_url") @db.Text
+  videoDurationSec Int?          @map("video_duration_sec")
+
   categoryId       String        @map("category_id") @db.Uuid
   authorId         String        @map("author_id") @db.Uuid
   status           ArticleStatus @default(DRAFT)
@@ -115,26 +149,81 @@ model Article {
   viewsCount       Int           @default(0) @map("views_count")
   seoTitle         String?       @map("seo_title") @db.VarChar(160)
   seoDescription   String?       @map("seo_description") @db.VarChar(320)
+  /// English SEO variants — these were single-language too, so the English
+  /// pages inherited Bengali meta titles and descriptions.
+  seoTitleEn       String?       @map("seo_title_en") @db.VarChar(160)
+  seoDescriptionEn String?       @map("seo_description_en") @db.VarChar(320)
   publishedAt      DateTime?     @map("published_at") @db.Timestamptz()
   scheduledAt      DateTime?     @map("scheduled_at") @db.Timestamptz()
   createdAt        DateTime      @default(now()) @map("created_at") @db.Timestamptz()
   updatedAt        DateTime      @updatedAt @map("updated_at") @db.Timestamptz()
 
   // Relations
-  category      Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  author        User           @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  category      Category          @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  author        User              @relation(fields: [authorId], references: [id], onDelete: Restrict)
   articleTags   ArticleTag[]
   notifications Notification[]
+  revisions     ArticleRevision[]
+  slugHistory   ArticleSlugHistory[]
 
   // Indexes for query performance (SDD Prompt 1.2)
   @@index([categoryId])
   @@index([authorId])
-  @@index([status])
-  @@index([isBreaking])
+  @@index([isBreaking, status])
   @@index([publishedAt(sort: Desc)])
   @@index([status, publishedAt(sort: Desc)])
   @@index([categoryId, status, publishedAt(sort: Desc)])
+  // The admin list orders by createdAt desc and was doing a full scan.
+  @@index([status, createdAt(sort: Desc)])
+  // most-read ranks by viewsCount within a published window.
+  @@index([status, viewsCount(sort: Desc)])
+  // The scheduled-publish cron polls on this; without it the poll is a scan.
+  @@index([status, scheduledAt])
   @@map("articles")
+}
+
+/// Point-in-time snapshots of an article, written on each save.
+///
+/// Added because there was no way for a journalist to recover an accidentally
+/// overwritten lede: two editors saving the same article silently clobbered
+/// each other via PUT with no history and no locking.
+model ArticleRevision {
+  id          String   @id @default(uuid()) @db.Uuid
+  articleId   String   @map("article_id") @db.Uuid
+  /// Who saved this version.
+  editorId    String   @map("editor_id") @db.Uuid
+  titleBn     String   @map("title_bn") @db.Text
+  titleEn     String?  @map("title_en") @db.Text
+  subHeadline String?  @map("sub_headline") @db.Text
+  bodyBn      Json?    @map("body_bn") @db.JsonB
+  bodyEn      Json?    @map("body_en") @db.JsonB
+  /// Status at the moment of the snapshot, so the timeline reads correctly.
+  status      ArticleStatus
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  editor  User    @relation(fields: [editorId], references: [id], onDelete: Restrict)
+
+  @@index([articleId, createdAt(sort: Desc)])
+  @@index([editorId])
+  @@map("article_revisions")
+}
+
+/// Retired slugs, so an article's old URLs keep resolving.
+///
+/// An article slug is a permanent public identifier. This table exists so that
+/// if a slug ever does change, the previous one can 301 instead of 404ing every
+/// share, backlink and search-engine entry for the story.
+model ArticleSlugHistory {
+  id        String   @id @default(uuid()) @db.Uuid
+  slug      String   @unique @db.VarChar(255)
+  articleId String   @map("article_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+
+  article Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+
+  @@index([articleId])
+  @@map("article_slug_history")
 }
 
 /// Many-to-many join table for articles ↔ tags (SRS §7.2)
@@ -157,6 +246,16 @@ model Media {
   url        String   @db.Text
   type       String   @db.VarChar(50) // MIME type e.g. image/webp
   size       Int // File size in bytes
+  /// Intrinsic pixel dimensions, read from the decoded image at upload time.
+  /// Without these the frontend cannot set width/height on an <img>, which is
+  /// a structural cause of layout shift and blocks doing next/image properly.
+  width      Int?
+  height     Int?
+  /// Default alt text, so accessibility is captured once at upload rather than
+  /// being re-entered (or, as before, never entered) at each use site.
+  altBn      String?  @map("alt_bn") @db.Text
+  altEn      String?  @map("alt_en") @db.Text
+  credit     String?  @db.VarChar(255)
   uploadedBy String   @map("uploaded_by") @db.Uuid
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz()
 
@@ -185,9 +284,15 @@ model Notification {
   id             String   @id @default(uuid()) @db.Uuid
   title          String   @db.VarChar(255)
   body           String?  @db.Text
+  /// English variants, so a push to English-preferring subscribers is not
+  /// forced to send Bengali copy.
+  titleEn        String?  @map("title_en") @db.VarChar(255)
+  bodyEn         String?  @map("body_en") @db.Text
   articleId      String?  @map("article_id") @db.Uuid
   sentBy         String   @map("sent_by") @db.Uuid
   recipientCount Int      @default(0) @map("recipient_count")
+  /// Recorded separately so a wholly failed send cannot be logged as a success.
+  failureCount   Int      @default(0) @map("failure_count")
   sentAt         DateTime @default(now()) @map("sent_at") @db.Timestamptz()
 
   // Relations
@@ -196,6 +301,7 @@ model Notification {
 
   @@index([sentAt(sort: Desc)])
   @@index([articleId])
+  @@index([sentBy])
   @@map("notifications")
 }
 

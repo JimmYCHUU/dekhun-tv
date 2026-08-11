@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import type { ApiResponse } from '@/lib/types';
+import { sanitizeHighlight } from '@/lib/sanitize';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
 
@@ -136,7 +137,9 @@ export default function SearchBar() {
                   <p
                     className="text-sm font-bn-sans font-medium text-ink line-clamp-2 leading-snug"
                     dangerouslySetInnerHTML={{
-                      __html: hit._formatted?.titleBn || hit.titleBn,
+                      __html: sanitizeHighlight(
+                        hit._formatted?.titleBn || hit.titleBn,
+                      ),
                     }}
                   />
                   <span className="text-[11px] text-brand font-ui mt-1 block">

@@ -10,5 +10,10 @@ export default defineConfig({
   },
   datasource: {
     url: process.env["DATABASE_URL"],
+    // Prisma needs a scratch database to replay migrations into when diffing
+    // or when detecting drift. Set SHADOW_DATABASE_URL locally (any empty
+    // Postgres database will do); it is unused in production, where migrations
+    // are applied with `migrate deploy` rather than generated.
+    shadowDatabaseUrl: process.env["SHADOW_DATABASE_URL"],
   },
 });

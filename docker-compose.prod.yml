@@ -1,15 +1,55 @@
-version: "3.9"
-
 # ─────────────────────────────────────────────────────────
 # Dekhun TV — Production Docker Compose
 # ─────────────────────────────────────────────────────────
 # Usage:
 #   docker compose -f docker-compose.prod.yml up -d --build
 #
-# Requires .env file with production secrets. See .env.example.
+# Requires a .env file with production secrets. See .env.example.
+#
+# Note: the `version:` key was removed — it is obsolete in Compose V2 and
+# emits a warning on every command.
 # ─────────────────────────────────────────────────────────
 
 services:
+  # ── Next.js Frontend ──
+  # This service was previously missing entirely, so `up` never started a
+  # frontend and the site had no public face in production.
+  frontend:
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile.prod
+      args:
+        # These must be build args, not runtime env: Next.js inlines
+        # NEXT_PUBLIC_* values at build time.
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+        NEXT_PUBLIC_IMAGE_HOSTS: ${NEXT_PUBLIC_IMAGE_HOSTS:-}
+        NEXT_PUBLIC_FIREBASE_API_KEY: ${NEXT_PUBLIC_FIREBASE_API_KEY:-}
+        NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN:-}
+        NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${NEXT_PUBLIC_FIREBASE_PROJECT_ID:-}
+        NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: ${NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID:-}
+        NEXT_PUBLIC_FIREBASE_APP_ID: ${NEXT_PUBLIC_FIREBASE_APP_ID:-}
+        NEXT_PUBLIC_FIREBASE_VAPID_KEY: ${NEXT_PUBLIC_FIREBASE_VAPID_KEY:-}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    environment:
+      - NODE_ENV=production
+      - TZ=Asia/Dhaka
+      # Server-side rendering talks to the backend over the bridge network,
+      # never via the public URL.
+      - INTERNAL_API_URL=http://backend:4000/api
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 1G
+    networks:
+      - dekhun-network
+
   # ── NestJS Backend API ──
   backend:
     build:
@@ -25,19 +65,33 @@ services:
       - JWT_SECRET=${JWT_SECRET}
       - PORT=4000
       - NODE_ENV=production
+      - TZ=Asia/Dhaka
+      # Required for CORS. Without it the allowlist falls back to localhost
+      # only, and every browser request from the real domain is blocked —
+      # which takes the admin panel down entirely.
+      - FRONTEND_URL=${FRONTEND_URL}
+      # Required for media URLs. Without it every uploaded image is persisted
+      # to the database as http://localhost:4000/... — permanently broken, and
+      # a data-corruption problem rather than a config one, because the wrong
+      # value is written into rows.
+      - BACKEND_PUBLIC_URL=${BACKEND_PUBLIC_URL}
       - FIREBASE_SERVICE_ACCOUNT=${FIREBASE_SERVICE_ACCOUNT}
       - R2_ACCOUNT_ID=${R2_ACCOUNT_ID}
       - R2_ACCESS_KEY_ID=${R2_ACCESS_KEY_ID}
       - R2_SECRET_ACCESS_KEY=${R2_SECRET_ACCESS_KEY}
       - R2_BUCKET_NAME=${R2_BUCKET_NAME:-dekhun-tv-media}
       - R2_PUBLIC_URL=${R2_PUBLIC_URL}
+    volumes:
+      # Uploaded media must outlive the container. Without this every
+      # `up -d --build` silently deletes the entire media library.
+      - uploads_data:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
       meilisearch:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "--spider", "-q", "http://localhost:4000/api/health"]
@@ -56,12 +110,15 @@ services:
   # ── PostgreSQL 15 Database ──
   postgres:
     image: postgres:15-alpine
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+    # NOTE: deliberately NOT published to the host. A bare `ports:` mapping
+    # binds 0.0.0.0, which put the production database on the droplet's public
+    # IP — Cloudflare does nothing for raw TCP/5432 on the origin. The backend
+    # reaches it over the bridge network by service name.
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-dekhun}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB:-dekhuntv}
+      TZ: Asia/Dhaka
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -100,13 +157,20 @@ services:
 
   # ── MeiliSearch (Full-text search) ──
   meilisearch:
-    image: getmeili/meilisearch:latest
+    # Pinned: `latest` means an unattended `docker compose pull` can swap in a
+    # breaking major version and silently change search behaviour.
+    image: getmeili/meilisearch:v1.11
     environment:
       MEILI_NO_ANALYTICS: "true"
       MEILI_ENV: production
       MEILI_MASTER_KEY: ${MEILI_MASTER_KEY}
     volumes:
       - meili_data:/meili_data
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:7700/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
     restart: unless-stopped
     deploy:
       resources:
@@ -120,6 +184,7 @@ volumes:
   postgres_data:
   redis_data:
   meili_data:
+  uploads_data:
 
 networks:
   dekhun-network:

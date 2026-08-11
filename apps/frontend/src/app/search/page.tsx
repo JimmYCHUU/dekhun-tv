@@ -8,31 +8,9 @@ import SiteHeader from '@/components/SiteHeader';
 import SiteFooter from '@/components/SiteFooter';
 import AdSlot from '@/components/AdSlot';
 import type { ApiResponse, PaginationMeta } from '@/lib/types';
+import { sanitizeHighlight } from '@/lib/sanitize';
 
 const API_BASE = process.env.INTERNAL_API_URL || process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api';
-
-/**
- * Sanitise MeiliSearch highlight HTML.
- * Only allow <em>…</em> tags (used by MeiliSearch for highlighting).
- * Everything else is escaped to prevent XSS via injected search terms.
- */
-function sanitizeHighlight(html: string): string {
-  const EM_OPEN_PH = '\x00EM_O\x00';
-  const EM_CLOSE_PH = '\x00EM_C\x00';
-  let safe = html
-    .replace(/<em>/g, EM_OPEN_PH)
-    .replace(/<\/em>/g, EM_CLOSE_PH);
-  safe = safe
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#x27;');
-  safe = safe
-    .replaceAll(EM_OPEN_PH, '<em>')
-    .replaceAll(EM_CLOSE_PH, '</em>');
-  return safe;
-}
 
 interface SearchHit {
   id: string;
