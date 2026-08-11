@@ -1,22 +1,18 @@
-import { buildFeedResponse } from '@/lib/rss';
+import { permanentRedirect } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 
 /**
- * The Bengali feed, at the canonical unprefixed URL: /feed.xml.
+ * `/feed.xml` is a convenience alias, not the canonical feed.
  *
- * This route sits outside the `[locale]` segment because the locale middleware
- * never sees it. Its matcher excludes every path containing a
- * dot, so `/feed.xml` is not rewritten to `/bn/feed.xml`; it reaches the router
- * as one segment, matches `[locale]/page.tsx` with a locale of "feed.xml" and
- * 404s. Under `localePrefix: 'as-needed'` the unprefixed URL is the Bengali one,
- * so serving the default locale from here is also the correct mapping —
- * `/en/feed.xml` is handled by the sibling route inside `[locale]`.
+ * Feed URLs get pasted into readers and aggregators and then never revisited,
+ * so a bare `/feed.xml` is worth honouring — but under `localePrefix: 'always'`
+ * every locale has its own prefixed feed, and the Bengali one lives at
+ * `/bn/feed.xml`. Serving feed content from two URLs would give aggregators two
+ * copies of the same items with different GUID bases, so this redirects rather
+ * than duplicating.
+ *
+ * Permanent, because the canonical location is not going to move again.
  */
-
-// A literal, not the shared constant: route segment config is read statically
-// from the source by the compiler and an imported value is rejected.
-export const revalidate = 300;
-
-export function GET() {
-  return buildFeedResponse(routing.defaultLocale, '/feed.xml');
+export function GET(): never {
+  permanentRedirect(`/${routing.defaultLocale}/feed.xml`);
 }

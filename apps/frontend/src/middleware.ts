@@ -60,12 +60,19 @@ export const config = {
    * Run on everything except Next internals, the API proxy and static files.
    *
    * The exclusion is by KNOWN ASSET EXTENSION rather than "any path containing
-   * a dot". The looser form also excluded `/feed.xml`, which is a real
-   * localised route — so the RSS feed was never locale-rewritten and 404'd,
-   * while `/en/feed.xml` worked. Extension lists are easy to get subtly wrong
-   * in exactly this way, so keep this list narrow and deliberate.
+   * a dot", because that looser form silently swallowed real routes.
+   *
+   * `.xml` is on the list deliberately: `/sitemap.xml` and `/robots.txt` are
+   * single root documents, not per-locale pages, and locale-rewriting them
+   * turned the sitemap into a 307. The feed is not an exception to that —
+   * `/bn/feed.xml` and `/en/feed.xml` carry their locale in the path already,
+   * so they need no rewriting, and the bare `/feed.xml` is a route handler that
+   * redirects to the Bengali one itself.
+   *
+   * Both directions of this have already gone wrong once. Add an extension
+   * here only after checking that nothing under it is a real page.
    */
   matcher: [
-    '/((?!api|_next|_vercel|.*\\.(?:ico|png|jpg|jpeg|gif|svg|webp|avif|woff|woff2|ttf|otf|css|js|map|txt|webmanifest)$).*)',
+    '/((?!api|_next|_vercel|.*\\.(?:ico|png|jpg|jpeg|gif|svg|webp|avif|woff|woff2|ttf|otf|css|js|map|txt|xml|webmanifest)$).*)',
   ],
 };

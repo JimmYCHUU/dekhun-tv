@@ -16,15 +16,27 @@ import { createNavigation } from 'next-intl/navigation';
  *   3. `t()` was a client hook, so server components could not translate at
  *      all, which is why Bengali strings ended up hardcoded into server markup.
  *
- * `localePrefix: 'as-needed'` keeps Bengali — the primary audience — on
- * unprefixed URLs (`/politics/…`) and puts English behind `/en` (`/en/politics/…`).
- * Bengali readers therefore never pay a redirect, and both languages still get
- * their own indexable URLs.
+ * `localePrefix: 'always'` gives every locale its own prefix — Bengali at
+ * `/bn/…`, English at `/en/…` — and `/` redirects to `/bn`.
+ *
+ * This is NOT the first choice. `as-needed` would have kept Bengali on
+ * unprefixed URLs, which is what we wanted for the primary audience. It works
+ * in development and breaks in a production build: next-intl ships separate
+ * production output, and there the middleware emits
+ * `x-middleware-rewrite: /bn` and `location: /` on the same response, so every
+ * unprefixed URL 307s to itself and the entire Bengali site is unreachable
+ * while /en serves fine. Verified against a production build on Next 14.2 with
+ * next-intl 4.13.
+ *
+ * The cost is one redirect on the bare domain and a `/bn` in Bengali URLs.
+ * That is the pattern the BBC, DW and France24 all use, it is unambiguous for
+ * crawlers, and it is worth more than a fragile prefix scheme. Revisit
+ * `as-needed` after a Next 15 upgrade.
  */
 export const routing = defineRouting({
   locales: ['bn', 'en'],
   defaultLocale: 'bn',
-  localePrefix: 'as-needed',
+  localePrefix: 'always',
 
   // Detection is OFF, deliberately.
   //

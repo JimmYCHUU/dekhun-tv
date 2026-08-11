@@ -11,10 +11,11 @@ import { routing, localeTags, type Locale } from '@/i18n/routing';
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 
 /**
- * Pre-render both locales at build time rather than resolving them per
- * request. Combined with `setRequestLocale` below, this is what lets the
- * public pages stay static where their data allows.
+ * `generateStaticParams` is deliberately absent: a news site's pages are
+ * revalidated per surface by the data layer, so rendering on demand and
+ * serving from the ISR cache is the right shape here.
  */
+
 /**
  * Browser chrome follows the theme, so the status bar does not sit as a bright
  * band above a dark interface.
@@ -27,10 +28,6 @@ export const viewport: Viewport = {
     { media: '(prefers-color-scheme: dark)', color: '#100E0B' },
   ],
 };
-
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
 
 /**
  * Locale-aware metadata.
@@ -62,14 +59,13 @@ export async function generateMetadata({
     formatDetection: { telephone: false },
 
     alternates: {
-      canonical: locale === routing.defaultLocale ? '/' : `/${locale}`,
+      canonical: `/${locale}`,
       languages: {
-        // Bengali is the default locale and therefore unprefixed.
-        bn: '/',
+        bn: '/bn',
         en: '/en',
-        // x-default tells a crawler which version to serve a user whose
-        // language we have no match for.
-        'x-default': '/',
+        // x-default is what a crawler serves a reader whose language we do not
+        // publish in. Bengali is the primary edition, so it takes that role.
+        'x-default': '/bn',
       },
     },
 
@@ -82,7 +78,7 @@ export async function generateMetadata({
       siteName: t('name'),
       title: t('name'),
       description: t('description'),
-      url: locale === routing.defaultLocale ? siteUrl : `${siteUrl}/${locale}`,
+      url: `${siteUrl}/${locale}`,
       images: [
         {
           url: '/og-default.png',
