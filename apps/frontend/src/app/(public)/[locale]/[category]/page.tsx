@@ -161,8 +161,8 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
   // `?tag=` is user input arriving on the site's root catch-all, and an
   // unvalidated value ran a site-wide tag query whose results were then
   // printed under this section's masthead — `/politics?tag=recipes` listed
-  // recipes beneath a "Politics" h1, with no tag shown in the breadcrumb
-  // because the lookup below had already failed to find it.
+  // recipes beneath a "Politics" h1, and the breadcrumb named no tag at all
+  // because this same lookup had already failed to find one.
   const activeTagRecord = tags.find((tag) => tag.slug === activeTag);
   const appliedTag = activeTagRecord?.slug;
 

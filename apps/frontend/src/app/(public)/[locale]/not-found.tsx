@@ -55,8 +55,13 @@ export default async function NotFound() {
           {t('goHome')}
         </Link>
 
+        {/* Labelled, because the header and footer already contribute three
+            nav landmarks and an unnamed fourth is noise in a landmark list. */}
         {categories.length > 0 && (
-          <nav className="mt-12 border-t border-line pt-8">
+          <nav
+            aria-label={t('browseSections')}
+            className="mt-12 border-t border-line pt-8"
+          >
             <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
               {categories.map((category) => (
                 <li key={category.id}>

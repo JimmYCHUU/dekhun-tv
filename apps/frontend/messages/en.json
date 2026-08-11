@@ -300,7 +300,8 @@
     "notFoundDescription": "The page you're looking for has moved, or never existed.",
     "offline": "We can't load the news right now. Check your connection.",
     "emptyCategory": "Nothing has been published in this section yet.",
-    "emptyTag": "No stories carry this tag yet."
+    "emptyTag": "No stories carry this tag yet.",
+    "browseSections": "Browse sections"
   },
 
   "loading": {

@@ -1,11 +1,15 @@
 import type { ElementType } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 import ArticleCard from '@/components/ArticleCard';
+import BreakingTicker from '@/components/BreakingTicker';
+import SiteHeader from '@/components/SiteHeader';
+import SiteFooter from '@/components/SiteFooter';
 import CategorySection from '@/components/CategorySection';
 import HeroSection from '@/components/HeroSection';
 import MostReadSidebar from '@/components/MostReadSidebar';
 import {
   getArticlesByCategory,
+  getBreakingArticles,
   getCategories,
   getLatestArticles,
   getMostReadArticles,
@@ -94,13 +98,17 @@ export default async function HomePage({
   // The layout has already rejected anything outside `routing.locales`.
   const activeLocale = locale as Locale;
 
-  const [t, tError, latestResult, mostReadResult, sections] = await Promise.all([
-    getTranslations('home'),
-    getTranslations('error'),
-    getLatestArticles(12),
-    getMostReadArticles(6),
-    loadSections(),
-  ]);
+  const [t, tError, latestResult, mostReadResult, breakingResult, sections] =
+    await Promise.all([
+      getTranslations('home'),
+      getTranslations('error'),
+      getLatestArticles(12),
+      getMostReadArticles(6),
+      getBreakingArticles(),
+      loadSections(),
+    ]);
+
+  const breaking = orEmpty(breakingResult);
 
   const latest = orEmpty(latestResult);
   const mostRead = orEmpty(mostReadResult);
@@ -146,14 +154,18 @@ export default async function HomePage({
      index. */
   if (!lead && !hasBand && sectionBlocks.length === 0) {
     return (
-      <main id="main" className="mx-auto max-w-shell px-4 py-section-lg lg:px-6">
-        <h1 className="font-bn-display text-head-lg font-bold text-content">
-          {tError('title')}
-        </h1>
-        <p className="mt-3 max-w-measure text-body-lg text-content-secondary">
-          {tError('offline')}
-        </p>
-      </main>
+      <>
+        <SiteHeader locale={activeLocale} />
+        <main id="main" className="mx-auto max-w-shell px-4 py-section-lg lg:px-6">
+          <h1 className="font-bn-display text-head-lg font-bold text-content">
+            {tError('title')}
+          </h1>
+          <p className="mt-3 max-w-measure text-body-lg text-content-secondary">
+            {tError('offline')}
+          </p>
+        </main>
+        <SiteFooter locale={activeLocale} />
+      </>
     );
   }
 
@@ -168,7 +180,12 @@ export default async function HomePage({
   const LatestHeading: ElementType = h1Owner === 'latest' ? 'h1' : 'h2';
 
   return (
-    <main id="main">
+    <>
+      <SiteHeader locale={activeLocale} />
+      {/* The live strip sits directly beneath the masthead and above the
+          splash — the running-order position a broadcast bulletin uses. */}
+      <BreakingTicker articles={breaking} />
+      <main id="main">
       {/* Only reached when neither the splash nor the latest column exists, so
           it heads whatever did load rather than sitting above nothing. */}
       {h1Owner === 'sections' && (
@@ -274,6 +291,8 @@ export default async function HomePage({
           </div>
         </div>
       ))}
-    </main>
+      </main>
+      <SiteFooter locale={activeLocale} />
+    </>
   );
 }
