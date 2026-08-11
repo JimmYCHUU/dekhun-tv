@@ -6,6 +6,7 @@ import { AuthService } from './auth.service.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { RedisService } from './redis.service.js';
 import * as bcrypt from 'bcrypt';
+import { ActivityLogService } from './../activity-log/activity-log.service';
 
 /* ── Mock factories ──────────────────────────────────── */
 const TEST_PASSWORD = 'Str0ngP@ssw0rd!';
@@ -35,7 +36,27 @@ const mockRedis = () => ({
   set: jest.fn().mockResolvedValue(undefined),
   get: jest.fn().mockResolvedValue(null),
   del: jest.fn().mockResolvedValue(undefined),
+  delByPattern: jest.fn().mockResolvedValue(0),
 });
+
+/**
+ * Stub the OTP key and its attempt counter independently.
+ *
+ * A blanket `get.mockResolvedValue(otp)` also answers the `otp-attempts:` key,
+ * so the service reads the OTP digits as an attempt count and trips the
+ * per-account lockout. Real Redis keys differ, so the mock must too.
+ */
+function stubOtp(
+  redis: ReturnType<typeof mockRedis>,
+  otp: string | null,
+  attempts = 0,
+) {
+  redis.get.mockImplementation((key: string) =>
+    Promise.resolve(
+      key.startsWith('otp-attempts:') ? String(attempts) : otp,
+    ),
+  );
+}
 
 const mockConfig = () => ({
   get: jest.fn().mockReturnValue('test-jwt-secret'),
@@ -61,6 +82,10 @@ describe('AuthService', () => {
         AuthService,
         { provide: PrismaService, useValue: prisma },
         { provide: RedisService, useValue: redis },
+        {
+          provide: ActivityLogService,
+          useValue: { log: jest.fn().mockResolvedValue(undefined) },
+        },
         { provide: ConfigService, useValue: mockConfig() },
         {
           provide: JwtService,
@@ -182,6 +207,117 @@ describe('AuthService', () => {
     });
   });
 
+  /* ── LOGOUT ──────────────────────────────────────── */
+
+  describe('logout()', () => {
+    it('should revoke every refresh token when no device token is given', async () => {
+      redis.delByPattern.mockResolvedValue(3);
+
+      const result = await service.logout('user-uuid-1');
+
+      expect(redis.delByPattern).toHaveBeenCalledWith('refresh:user-uuid-1:*');
+      expect(result.revoked).toBe(3);
+    });
+
+    it('should revoke only the supplied device token', async () => {
+      const result = await service.logout(
+        'user-uuid-1',
+        'user-uuid-1:device-token-id',
+      );
+
+      expect(redis.del).toHaveBeenCalledWith(
+        'refresh:user-uuid-1:device-token-id',
+      );
+      expect(redis.delByPattern).not.toHaveBeenCalled();
+      expect(result.revoked).toBe(1);
+    });
+
+    it('should refuse a refresh token belonging to another user', async () => {
+      // Otherwise any signed-in user could sign everyone else out.
+      await expect(
+        service.logout('user-uuid-1', 'user-uuid-2:device-token-id'),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(redis.del).not.toHaveBeenCalled();
+      expect(redis.delByPattern).not.toHaveBeenCalled();
+    });
+
+    it('should reject a malformed refresh token', async () => {
+      await expect(
+        service.logout('user-uuid-1', 'invalid-no-colon'),
+      ).rejects.toThrow(BadRequestException);
+    });
+  });
+
+  /* ── CHANGE PASSWORD ─────────────────────────────── */
+
+  describe('changePassword()', () => {
+    const NEW_PASSWORD = 'An0ther$trongPass!';
+
+    it('should store a hash of the new password and revoke every session', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+      prisma.user.update.mockResolvedValue(mockUser());
+
+      const result = await service.changePassword('user-uuid-1', {
+        currentPassword: TEST_PASSWORD,
+        newPassword: NEW_PASSWORD,
+      });
+
+      expect(prisma.user.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'user-uuid-1' },
+          data: { passwordHash: expect.any(String) },
+        }),
+      );
+
+      const stored = prisma.user.update.mock.calls[0][0].data.passwordHash;
+      expect(stored).not.toBe(NEW_PASSWORD);
+      await expect(bcrypt.compare(NEW_PASSWORD, stored)).resolves.toBe(true);
+
+      // Any session an attacker still holds must not survive the change.
+      expect(redis.delByPattern).toHaveBeenCalledWith('refresh:user-uuid-1:*');
+      expect(result.message).toContain('Password changed');
+    });
+
+    it('should throw UnauthorizedException when the current password is wrong', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+
+      await expect(
+        service.changePassword('user-uuid-1', {
+          currentPassword: 'WrongPassword123!',
+          newPassword: NEW_PASSWORD,
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+
+      expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(redis.delByPattern).not.toHaveBeenCalled();
+    });
+
+    it('should reject reusing the current password', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+
+      await expect(
+        service.changePassword('user-uuid-1', {
+          currentPassword: TEST_PASSWORD,
+          newPassword: TEST_PASSWORD,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('should throw UnauthorizedException for an inactive account', async () => {
+      prisma.user.findUnique.mockResolvedValue(mockUser({ isActive: false }));
+
+      await expect(
+        service.changePassword('user-uuid-1', {
+          currentPassword: TEST_PASSWORD,
+          newPassword: NEW_PASSWORD,
+        }),
+      ).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
   /* ── FORGOT PASSWORD ─────────────────────────────── */
 
   describe('forgotPassword()', () => {
@@ -216,7 +352,7 @@ describe('AuthService', () => {
 
   describe('resetPassword()', () => {
     it('should update password on valid OTP', async () => {
-      redis.get.mockResolvedValue('123456');
+      stubOtp(redis, '123456');
       prisma.user.findUnique.mockResolvedValue(mockUser());
       prisma.user.update.mockResolvedValue(mockUser());
 
@@ -238,7 +374,7 @@ describe('AuthService', () => {
     });
 
     it('should throw BadRequestException for wrong OTP', async () => {
-      redis.get.mockResolvedValue('123456');
+      stubOtp(redis, '123456');
 
       await expect(
         service.resetPassword({
@@ -249,8 +385,39 @@ describe('AuthService', () => {
       ).rejects.toThrow(BadRequestException);
     });
 
+    it('should lock out after too many wrong OTP attempts', async () => {
+      stubOtp(redis, '123456', 5);
+
+      await expect(
+        service.resetPassword({
+          email: 'editor@dekhun.tv',
+          otp: '123456',
+          newPassword: 'NewStr0ng@Pass!',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      // The code is burned so it cannot be brute-forced for the rest of its TTL.
+      expect(redis.del).toHaveBeenCalledWith('otp:editor@dekhun.tv');
+    });
+
+    it('should revoke existing refresh tokens after a password reset', async () => {
+      stubOtp(redis, '123456');
+      prisma.user.findUnique.mockResolvedValue(mockUser());
+      prisma.user.update.mockResolvedValue(mockUser());
+
+      await service.resetPassword({
+        email: 'editor@dekhun.tv',
+        otp: '123456',
+        newPassword: 'NewStr0ng@Pass!',
+      });
+
+      // Otherwise an attacker who already compromised the account keeps their
+      // session after the victim resets the password.
+      expect(redis.delByPattern).toHaveBeenCalledWith('refresh:user-uuid-1:*');
+    });
+
     it('should throw BadRequestException for expired OTP', async () => {
-      redis.get.mockResolvedValue(null); // Expired
+      stubOtp(redis, null); // Expired
 
       await expect(
         service.resetPassword({

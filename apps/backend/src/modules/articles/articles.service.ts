@@ -4,12 +4,16 @@ import {
   ForbiddenException,
   BadRequestException,
   Logger,
+  OnModuleDestroy,
+  OnModuleInit,
 } from '@nestjs/common';
 import { ArticleStatus, Prisma, Role } from '@prisma/client';
+import { slugify, ensureUniqueSlug } from '../../common/slug.util.js';
 import { PrismaService } from '../../prisma/prisma.service.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { SearchService } from '../search/search.service.js';
 import { ActivityLogService } from '../activity-log/activity-log.service.js';
+import { CacheService } from '../cache/cache.service.js';
 import type {
   CreateArticleDto,
   UpdateArticleDto,
@@ -20,65 +24,124 @@ import type {
 /** Max simultaneous breaking articles (SRS §5.3.3) */
 const MAX_BREAKING = 5;
 
+/** Views recorded but not yet written to Postgres, keyed by article id. */
+/**
+ * Prefix for per-article pending-view counters (`views:pending:{id}`).
+ * One key per article so increments are atomic and independent.
+ */
+const PENDING_VIEWS_PREFIX = 'views:pending:';
+
+/**
+ * TTL on the pending-views key — long enough that a skipped flush cycle does not
+ * silently discard counts, short enough that the key cannot outlive the process
+ * that was supposed to drain it.
+ */
+const PENDING_VIEWS_TTL = 3600;
+
+/** How often buffered views are written back to Postgres. */
+const VIEW_FLUSH_INTERVAL_MS = 30_000;
+
+/**
+ * Columns the list endpoints return: every scalar *except* bodyBn/bodyEn.
+ *
+ * Those two are TipTap documents with no upper bound, and the previous
+ * `include` pulled them for all 20 rows of every page — which the controller
+ * then serialised into a 256MB Redis. Nothing that renders an article card or an
+ * admin table row reads the body; only findById/findBySlug do.
+ */
+const ARTICLE_LIST_SELECT = {
+  id: true,
+  slug: true,
+  titleBn: true,
+  titleEn: true,
+  subHeadline: true,
+  featuredImageUrl: true,
+  categoryId: true,
+  authorId: true,
+  status: true,
+  isBreaking: true,
+  viewsCount: true,
+  seoTitle: true,
+  seoDescription: true,
+  publishedAt: true,
+  scheduledAt: true,
+  createdAt: true,
+  updatedAt: true,
+  category: true,
+  author: { select: { id: true, name: true, avatarUrl: true } },
+  articleTags: { select: { tagId: true, tag: true } },
+} satisfies Prisma.ArticleSelect;
+
+/**
+ * What SearchService.indexArticle needs to build a document.
+ *
+ * The bodies are here on purpose: `addDocuments` replaces a document wholesale,
+ * and `toDocument` treats a missing body as empty text — so re-indexing from a
+ * body-less row would silently blank `bodyTextBn`/`bodyTextEn` and drop the
+ * article out of full-text search. Only the rare eviction path reads this.
+ */
+const ARTICLE_SEARCH_SELECT = {
+  id: true,
+  slug: true,
+  titleBn: true,
+  titleEn: true,
+  subHeadline: true,
+  bodyBn: true,
+  bodyEn: true,
+  categoryId: true,
+  status: true,
+  isBreaking: true,
+  featuredImageUrl: true,
+  publishedAt: true,
+  createdAt: true,
+  category: { select: { slug: true, nameBn: true } },
+  author: { select: { name: true } },
+} satisfies Prisma.ArticleSelect;
+
 @Injectable()
-export class ArticlesService {
+export class ArticlesService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(ArticlesService.name);
+
+  /** Handle for the periodic view-count flush; see onModuleInit(). */
+  private flushTimer: NodeJS.Timeout | null = null;
+  private flushing = false;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly notificationsService: NotificationsService,
     private readonly searchService: SearchService,
     private readonly activityLogService: ActivityLogService,
+    private readonly cacheService: CacheService,
   ) {}
 
   // ─── SLUG GENERATION ────────────────────────────────
 
-  /**
-   * Generate a URL-safe slug from a Bengali headline.
-   * Uses romanised transliteration via simple mapping + timestamp suffix
-   * to guarantee uniqueness.
-   */
-  private generateSlug(titleBn: string): string {
-    const romanised = titleBn
-      .trim()
-      .toLowerCase()
-      // Replace Bengali characters with rough romanisation
-      .replace(/[\u0980-\u09FF]+/g, (match) => {
-        // Simple transliteration: map common Bengali chars
-        return match
-          .replace(/অ/g, 'a').replace(/আ/g, 'aa').replace(/ই/g, 'i')
-          .replace(/ঈ/g, 'ii').replace(/উ/g, 'u').replace(/ঊ/g, 'uu')
-          .replace(/এ/g, 'e').replace(/ঐ/g, 'oi').replace(/ও/g, 'o')
-          .replace(/ঔ/g, 'ou').replace(/ক/g, 'k').replace(/খ/g, 'kh')
-          .replace(/গ/g, 'g').replace(/ঘ/g, 'gh').replace(/ঙ/g, 'ng')
-          .replace(/চ/g, 'ch').replace(/ছ/g, 'chh').replace(/জ/g, 'j')
-          .replace(/ঝ/g, 'jh').replace(/ঞ/g, 'ny').replace(/ট/g, 't')
-          .replace(/ঠ/g, 'th').replace(/ড/g, 'd').replace(/ঢ/g, 'dh')
-          .replace(/ণ/g, 'n').replace(/ত/g, 't').replace(/থ/g, 'th')
-          .replace(/দ/g, 'd').replace(/ধ/g, 'dh').replace(/ন/g, 'n')
-          .replace(/প/g, 'p').replace(/ফ/g, 'ph').replace(/ব/g, 'b')
-          .replace(/ভ/g, 'bh').replace(/ম/g, 'm').replace(/য/g, 'j')
-          .replace(/র/g, 'r').replace(/ল/g, 'l').replace(/শ/g, 'sh')
-          .replace(/ষ/g, 'sh').replace(/স/g, 's').replace(/হ/g, 'h')
-          .replace(/ড়/g, 'r').replace(/ঢ়/g, 'rh').replace(/য়/g, 'y')
-          .replace(/ৎ/g, 't').replace(/ং/g, 'ng').replace(/ঃ/g, 'h')
-          .replace(/ঁ/g, 'n')
-          // Remove remaining Bengali diacritics/vowel signs
-          .replace(/[\u09BE-\u09CC\u09CD\u09D7]/g, '');
-      })
-      // Replace non-alphanumeric with hyphens
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .substring(0, 180);
+  /** True when some *other* article already owns this slug. */
+  private async slugTaken(slug: string, exceptId?: string): Promise<boolean> {
+    const found = await this.prisma.article.findUnique({
+      where: { slug },
+      select: { id: true },
+    });
+    return Boolean(found && found.id !== exceptId);
+  }
 
-    const timestamp = Date.now().toString(36);
-    return `${romanised}-${timestamp}`;
+  /**
+   * Build a unique slug for a new article.
+   *
+   * Uniqueness comes from probing the database, not from a timestamp suffix.
+   * The old implementation appended `Date.now().toString(36)`, which meant an
+   * article's URL changed on every save — silently 404ing every shared link
+   * and every indexed URL for that story.
+   */
+  private async buildSlug(titleBn: string, exceptId?: string): Promise<string> {
+    const base = slugify(titleBn, 'article');
+    return ensureUniqueSlug(base, (s) => this.slugTaken(s, exceptId));
   }
 
   // ─── CREATE ─────────────────────────────────────────
 
   async create(dto: CreateArticleDto, authorId: string) {
-    const slug = this.generateSlug(dto.titleBn);
+    const slug = await this.buildSlug(dto.titleBn);
 
     const article = await this.prisma.article.create({
       data: {
@@ -154,11 +217,7 @@ export class ArticlesService {
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
-        include: {
-          category: true,
-          author: { select: { id: true, name: true, avatarUrl: true } },
-          articleTags: { include: { tag: true } },
-        },
+        select: ARTICLE_LIST_SELECT,
       }),
       this.prisma.article.count({ where }),
     ]);
@@ -207,11 +266,7 @@ export class ArticlesService {
         skip,
         take: limit,
         orderBy: { publishedAt: 'desc' },
-        include: {
-          category: true,
-          author: { select: { id: true, name: true, avatarUrl: true } },
-          articleTags: { include: { tag: true } },
-        },
+        select: ARTICLE_LIST_SELECT,
       }),
       this.prisma.article.count({ where }),
     ]);
@@ -235,14 +290,22 @@ export class ArticlesService {
     });
 
     if (!article) throw new NotFoundException('Article not found');
-    return article;
+    return this.withPendingViews(article);
   }
 
   // ─── FIND BY SLUG (public) ──────────────────────────
 
+  /**
+   * Public single-article lookup.
+   *
+   * MUST stay filtered to PUBLISHED. This endpoint is unauthenticated and
+   * slugs are derived from headlines, so an unfiltered lookup exposes drafts,
+   * embargoed pieces and retracted (ARCHIVED) stories to anyone who guesses
+   * or retains a URL.
+   */
   async findBySlug(slug: string) {
-    const article = await this.prisma.article.findUnique({
-      where: { slug },
+    const article = await this.prisma.article.findFirst({
+      where: { slug, status: ArticleStatus.PUBLISHED },
       include: {
         category: true,
         author: { select: { id: true, name: true, avatarUrl: true } },
@@ -251,7 +314,7 @@ export class ArticlesService {
     });
 
     if (!article) throw new NotFoundException('Article not found');
-    return article;
+    return this.withPendingViews(article);
   }
 
   // ─── UPDATE ─────────────────────────────────────────
@@ -295,7 +358,11 @@ export class ArticlesService {
           scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null,
         }),
         // Regenerate slug if Bengali title changed
-        ...(dto.titleBn && { slug: this.generateSlug(dto.titleBn) }),
+        // Deliberately NOT regenerating the slug here. An article's URL is a
+        // permanent public identifier: rewriting it on a routine copy edit
+        // breaks every inbound link, share and search-engine entry for the
+        // story. Slug changes, if ever needed, belong behind an explicit
+        // editor action plus a redirect record.
         ...tagUpdate,
       },
       include: {
@@ -317,19 +384,31 @@ export class ArticlesService {
       })
       .catch(() => {});
 
+    // Re-index edits. Indexing used to happen only on a status change, so a
+    // corrected headline or standfirst never reached search.
+    if (updated.status === ArticleStatus.PUBLISHED) {
+      this.searchService.indexArticle(updated).catch(() => {});
+    }
+
     return updated;
   }
 
   // ─── UPDATE STATUS ──────────────────────────────────
 
-  async updateStatus(id: string, dto: UpdateStatusDto) {
+  async updateStatus(id: string, dto: UpdateStatusDto, userId: string) {
     const article = await this.findById(id);
 
     const data: Prisma.ArticleUpdateInput = { status: dto.status };
 
-    // Set publishedAt when publishing
-    if (dto.status === ArticleStatus.PUBLISHED && !article.publishedAt) {
-      data.publishedAt = new Date();
+    if (dto.status === ArticleStatus.PUBLISHED) {
+      // Stamp only the first publication — re-publishing keeps the original date.
+      if (!article.publishedAt) data.publishedAt = new Date();
+    } else if (article.publishedAt && dto.status !== ArticleStatus.ARCHIVED) {
+      // Back to DRAFT/PENDING/SCHEDULED means the story is not published, so the
+      // stamp has to go; otherwise it keeps a publication date it no longer has
+      // and sorts among live stories the moment it returns. ARCHIVED keeps its
+      // date because it genuinely was published — archiving is a retraction.
+      data.publishedAt = null;
     }
 
     const updated = await this.prisma.article.update({
@@ -345,7 +424,10 @@ export class ArticlesService {
 
     this.activityLogService
       .log({
-        userId: updated.authorId,
+        // The acting editor, not the article's author. This endpoint is EDITOR+,
+        // so logging `updated.authorId` credited a reporter with the publish
+        // decision made about their story.
+        userId,
         action: dto.status === ArticleStatus.PUBLISHED
           ? 'ARTICLE_PUBLISHED'
           : `ARTICLE_STATUS_${dto.status}`,
@@ -355,10 +437,12 @@ export class ArticlesService {
       })
       .catch(() => {});
 
-    // Index in MeiliSearch when published, remove when archived
+    // The index must mirror publication state exactly. Only ARCHIVED used to be
+    // removed, so a PUBLISHED → DRAFT retraction left the story in the index
+    // still labelled PUBLISHED — and therefore still publicly searchable.
     if (dto.status === ArticleStatus.PUBLISHED) {
       this.searchService.indexArticle(updated).catch(() => {});
-    } else if (dto.status === ArticleStatus.ARCHIVED) {
+    } else {
       this.searchService.deleteArticle(updated.id).catch(() => {});
     }
 
@@ -367,50 +451,105 @@ export class ArticlesService {
 
   // ─── TOGGLE BREAKING NEWS ───────────────────────────
 
-  async toggleBreaking(id: string, dto: ToggleBreakingDto) {
-    if (dto.isBreaking) {
-      // Enforce max 5 breaking articles cap (SRS §5.3.3)
-      const breakingCount = await this.prisma.article.count({
-        where: { isBreaking: true },
-      });
+  /**
+   * Drop the breaking flag from as many articles as it takes to leave one free
+   * slot for `keepId`, and return the ones that were dropped.
+   *
+   * Runs inside the caller's transaction — reading the cap outside one is how
+   * two editors both saw four flagged articles and both added a fifth.
+   */
+  private async evictSurplusBreaking(
+    tx: Prisma.TransactionClient,
+    keepId: string,
+  ) {
+    const others = await tx.article.findMany({
+      where: {
+        isBreaking: true,
+        // findBreaking() only surfaces PUBLISHED articles, so counting drafts
+        // let an article nobody can see hold a slot on the ticker.
+        status: ArticleStatus.PUBLISHED,
+        id: { not: keepId },
+      },
+      // publishedAt is the story's own timeline. updatedAt moves on *any* edit,
+      // so ordering by it meant fixing a typo in an old breaking story promoted
+      // it to "newest" and evicted a genuinely fresher one instead. createdAt
+      // only breaks ties between rows with no publication date.
+      orderBy: [{ publishedAt: 'asc' }, { createdAt: 'asc' }],
+      select: ARTICLE_SEARCH_SELECT,
+    });
 
-      if (breakingCount >= MAX_BREAKING) {
-        // Auto-remove oldest breaking flag
-        const oldest = await this.prisma.article.findFirst({
-          where: { isBreaking: true },
-          orderBy: { updatedAt: 'asc' },
+    // Evict enough to converge, not just one: earlier non-transactional toggles
+    // can have left more than MAX_BREAKING flagged, and removing a single row
+    // would never bring that back under the cap.
+    const surplus = others.length - (MAX_BREAKING - 1);
+    if (surplus <= 0) return [];
+
+    const evicted = others.slice(0, surplus);
+    await tx.article.updateMany({
+      where: { id: { in: evicted.map((a) => a.id) } },
+      data: { isBreaking: false },
+    });
+    this.logger.warn(
+      `Auto-removed breaking flag from: ${evicted.map((a) => a.slug).join(', ')}`,
+    );
+    return evicted;
+  }
+
+  async toggleBreaking(id: string, dto: ToggleBreakingDto, userId: string) {
+    const { updated, evicted, wasBreaking } = await this.prisma.$transaction(
+      async (tx) => {
+        const current = await tx.article.findUnique({
+          where: { id },
+          select: { isBreaking: true },
+        });
+        if (!current) throw new NotFoundException('Article not found');
+
+        const evicted =
+          dto.isBreaking && !current.isBreaking
+            ? await this.evictSurplusBreaking(tx, id)
+            : [];
+
+        const updated = await tx.article.update({
+          where: { id },
+          data: { isBreaking: dto.isBreaking },
+          include: {
+            category: true,
+            author: { select: { id: true, name: true, avatarUrl: true } },
+          },
         });
 
-        if (oldest) {
-          await this.prisma.article.update({
-            where: { id: oldest.id },
-            data: { isBreaking: false },
-          });
-          this.logger.warn(`Auto-removed breaking flag from: ${oldest.slug}`);
-        }
-      }
-    }
-
-    const updated = await this.prisma.article.update({
-      where: { id },
-      data: { isBreaking: dto.isBreaking },
-      include: {
-        category: true,
-        author: { select: { id: true, name: true, avatarUrl: true } },
+        return { updated, evicted, wasBreaking: current.isBreaking };
       },
-    });
+    );
 
     this.logger.log(
       `Article ${updated.slug} breaking → ${dto.isBreaking}`,
     );
 
-    // Auto-trigger push notification when breaking news is enabled
-    if (dto.isBreaking && updated.status === 'PUBLISHED') {
+    // Only a genuine false → true transition is news. Firing on every toggle
+    // meant re-saving an already-breaking article pushed to every subscriber
+    // again. `sentBy` is the acting editor, not the article's author.
+    if (
+      dto.isBreaking &&
+      !wasBreaking &&
+      updated.status === ArticleStatus.PUBLISHED
+    ) {
       this.notificationsService
-        .sendBreakingNews(updated.titleBn, updated.slug, updated.authorId)
+        .sendBreakingNews(updated.titleBn, updated.slug, userId)
         .catch((err) =>
           this.logger.error('Failed to send breaking news push', err),
         );
+    }
+
+    // isBreaking is a filterable search attribute, so both this article and
+    // anything the cap evicted are stale in the index until re-written.
+    if (updated.status === ArticleStatus.PUBLISHED) {
+      this.searchService.indexArticle(updated).catch(() => {});
+    }
+    for (const article of evicted) {
+      this.searchService
+        .indexArticle({ ...article, isBreaking: false })
+        .catch(() => {});
     }
 
     return updated;
@@ -441,14 +580,120 @@ export class ArticlesService {
     return { message: 'Article deleted successfully' };
   }
 
-  // ─── INCREMENT VIEWS (atomic) ───────────────────────
+  // ─── VIEW COUNTS ────────────────────────────────────
 
-  async incrementViews(id: string) {
-    return this.prisma.article.update({
-      where: { id },
-      data: { viewsCount: { increment: 1 } },
-      select: { id: true, viewsCount: true },
-    });
+  /**
+   * Start draining the view buffer.
+   *
+   * Nothing else drains it: ScheduleModule is a dependency but is registered
+   * nowhere, so without this timer buffered views never reach Postgres — the
+   * most-read list would freeze at whatever counts predate the buffer, and every
+   * pending count would be discarded when the Redis key's TTL expired.
+   */
+  onModuleInit(): void {
+    this.flushTimer = setInterval(() => {
+      void this.flushViewCountsSafely();
+    }, VIEW_FLUSH_INTERVAL_MS);
+    // A view counter must never be the reason the process refuses to exit.
+    this.flushTimer.unref();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    if (this.flushTimer) {
+      clearInterval(this.flushTimer);
+      this.flushTimer = null;
+    }
+    // Last chance to persist what is still buffered.
+    await this.flushViewCountsSafely();
+  }
+
+  /**
+   * One flush at a time, and never a rejection: this runs from a timer, where an
+   * unhandled rejection takes down the process.
+   */
+  private async flushViewCountsSafely(): Promise<void> {
+    if (this.flushing) return;
+    this.flushing = true;
+    try {
+      await this.flushViewCounts();
+    } catch (err) {
+      this.logger.error('Failed to flush view counts', err);
+    } finally {
+      this.flushing = false;
+    }
+  }
+
+  /** Pending counts; an unreachable Redis reads as "nothing pending". */
+  private async readPendingViews(): Promise<Record<string, number>> {
+    return this.cacheService.readCounters(PENDING_VIEWS_PREFIX);
+  }
+
+  /**
+   * Record a view.
+   *
+   * This used to be one `UPDATE … viewsCount + 1` per article read, so during a
+   * traffic spike every reader of the hot story serialised behind a single row
+   * lock, and each view cost a WAL record and a dead tuple. Views now accumulate
+   * in Redis and reach Postgres in batches via flushViewCounts().
+   *
+   * One atomic INCR per article, not a read-modify-write over a shared blob:
+   * the shared-blob approach loses increments precisely when concurrency is
+   * highest, which is the traffic spike this buffer exists to absorb.
+   * CacheService swallows Redis failures, so an outage costs counts, never the
+   * read itself.
+   */
+  async incrementViews(id: string): Promise<void> {
+    await this.cacheService.increment(
+      `${PENDING_VIEWS_PREFIX}${id}`,
+      1,
+      PENDING_VIEWS_TTL,
+    );
+  }
+
+  /**
+   * Write pending view counts to Postgres and clear what was written.
+   *
+   * Driven by the timer above; public so a caller (a future @Cron, an admin
+   * endpoint, a test) can force a drain.
+   */
+  async flushViewCounts(): Promise<number> {
+    // Drain read-and-deletes each counter atomically, so a view recorded while
+    // the batch is in flight opens a fresh window rather than being lost to a
+    // subtract-what-we-wrote reconciliation.
+    const drained = Object.entries(
+      await this.cacheService.drainCounters(PENDING_VIEWS_PREFIX),
+    ).filter(([, count]) => count > 0);
+
+    if (drained.length === 0) return 0;
+
+    await Promise.all(
+      drained.map(([id, count]) =>
+        this.prisma.article
+          .update({
+            where: { id },
+            data: { viewsCount: { increment: count } },
+            select: { id: true },
+          })
+          // An article deleted since its last view must not abort the batch.
+          .catch(() => undefined),
+      ),
+    );
+
+    this.logger.log(`Flushed view counts for ${drained.length} article(s)`);
+    return drained.length;
+  }
+
+  /**
+   * Add not-yet-flushed views to a stored count, so a story's view number keeps
+   * moving between flushes instead of appearing frozen.
+   */
+  private async withPendingViews<T extends { id: string; viewsCount: number }>(
+    article: T,
+  ): Promise<T> {
+    const pending = (await this.readPendingViews())[article.id] ?? 0;
+    return pending > 0
+      ? { ...article, viewsCount: article.viewsCount + pending }
+      : article;
   }
 
   // ─── BREAKING NEWS (public) ─────────────────────────
@@ -456,12 +701,13 @@ export class ArticlesService {
   async findBreaking() {
     return this.prisma.article.findMany({
       where: { isBreaking: true, status: ArticleStatus.PUBLISHED },
-      orderBy: { updatedAt: 'desc' },
+      // Publication order, not updatedAt — otherwise a copy edit on an old
+      // story reshuffles it to the front of the ticker.
+      orderBy: [{ publishedAt: 'desc' }, { createdAt: 'desc' }],
       take: MAX_BREAKING,
-      include: {
-        category: true,
-        author: { select: { id: true, name: true, avatarUrl: true } },
-      },
+      // Same reason as the list endpoints: this response is cached in Redis and
+      // the ticker never renders a body.
+      select: ARTICLE_LIST_SELECT,
     });
   }
 
@@ -476,10 +722,7 @@ export class ArticlesService {
       },
       orderBy: { viewsCount: 'desc' },
       take: limit,
-      include: {
-        category: true,
-        author: { select: { id: true, name: true, avatarUrl: true } },
-      },
+      select: ARTICLE_LIST_SELECT,
     });
   }
 }

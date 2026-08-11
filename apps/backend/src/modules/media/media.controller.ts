@@ -3,6 +3,7 @@ import {
   Delete,
   Get,
   Param,
+  ParseBoolPipe,
   ParseUUIDPipe,
   Post,
   Query,
@@ -12,7 +13,8 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Role } from '@prisma/client';
-import { MediaService } from './media.service.js';
+import { MediaService, MAX_FILE_SIZE } from './media.service.js';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto.js';
 import { JwtAuthGuard } from '../auth/guards/index.js';
 import { RolesGuard } from '../auth/guards/index.js';
 import { Roles } from '../auth/decorators/index.js';
@@ -28,12 +30,17 @@ export class MediaController {
   /** POST /api/admin/media/upload — upload image (multipart/form-data) */
   @Post('upload')
   @UseInterceptors(
+    // Shares MAX_FILE_SIZE with the service so the documented limit and the
+    // enforced one cannot drift apart.
     FileInterceptor('file', {
-      limits: { fileSize: 10 * 1024 * 1024 }, // 10MB
+      limits: { fileSize: MAX_FILE_SIZE, files: 1 },
     }),
   )
   async upload(
-    @UploadedFile() file: Express.Multer.File,
+    // Not `Express.Multer.File` outright: Multer supplies `undefined` when the
+    // request has no file, and typing it as always-present is what let the
+    // service dereference it unchecked.
+    @UploadedFile() file: Express.Multer.File | undefined,
     @CurrentUser() user: JwtPayload,
   ) {
     const media = await this.mediaService.upload(file, user.sub);
@@ -42,22 +49,25 @@ export class MediaController {
 
   /** GET /api/admin/media — list media library */
   @Get()
-  async findAll(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-  ) {
+  async findAll(@Query() query: PaginationQueryDto) {
     const result = await this.mediaService.findAll({
-      page: page ? parseInt(page, 10) : undefined,
-      limit: limit ? parseInt(limit, 10) : undefined,
+      page: query.pageNumber,
+      limit: query.pageSize,
     });
     return { data: result.media, error: null, meta: result.meta };
   }
 
-  /** DELETE /api/admin/media/:id — delete media */
+  /**
+   * DELETE /api/admin/media/:id — delete media.
+   * `?force=true` deletes even when articles still reference the image.
+   */
   @Delete(':id')
   @Roles('EDITOR' as Role, 'SUPER_ADMIN' as Role)
-  async remove(@Param('id', ParseUUIDPipe) id: string) {
-    const result = await this.mediaService.remove(id);
+  async remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query('force', new ParseBoolPipe({ optional: true })) force?: boolean,
+  ) {
+    const result = await this.mediaService.remove(id, force ?? false);
     return { data: result, error: null, meta: null };
   }
 }

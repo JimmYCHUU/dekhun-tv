@@ -3,7 +3,9 @@ import {
   Controller,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
+  UseGuards,
 } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service.js';
@@ -12,7 +14,12 @@ import {
   RefreshTokenDto,
   ForgotPasswordDto,
   ResetPasswordDto,
+  LogoutDto,
+  ChangePasswordDto,
 } from './dto/index.js';
+import { JwtAuthGuard } from './guards/index.js';
+import { CurrentUser } from './decorators/index.js';
+import type { JwtPayload } from './interfaces/index.js';
 
 @Controller('auth')
 export class AuthController {
@@ -45,6 +52,44 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   async refresh(@Body() dto: RefreshTokenDto) {
     const result = await this.authService.refresh(dto);
+    return {
+      data: result,
+      error: null,
+      meta: null,
+    };
+  }
+
+  /**
+   * POST /api/auth/logout
+   * Revokes the caller's refresh tokens — all of them by default, or just the
+   * one supplied in the body to sign out of a single device.
+   */
+  @Post('logout')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  async logout(@CurrentUser() user: JwtPayload, @Body() dto: LogoutDto) {
+    const result = await this.authService.logout(user.sub, dto.refreshToken);
+    return {
+      data: result,
+      error: null,
+      meta: null,
+    };
+  }
+
+  /**
+   * PATCH /api/auth/change-password
+   * Change your own password. Requires the current password and revokes all
+   * refresh tokens on success.
+   */
+  @Patch('change-password')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @Throttle({ default: { ttl: 900_000, limit: 5 } })
+  async changePassword(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: ChangePasswordDto,
+  ) {
+    const result = await this.authService.changePassword(user.sub, dto);
     return {
       data: result,
       error: null,

@@ -5,12 +5,18 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { UsersService } from './users.service.js';
-import { UpdateUserRoleDto, UpdateUserStatusDto } from './dto/index.js';
+import {
+  CreateUserDto,
+  ListUsersQueryDto,
+  UpdateUserRoleDto,
+  UpdateUserStatusDto,
+} from './dto/index.js';
 import { JwtAuthGuard } from '../auth/guards/index.js';
 import { RolesGuard } from '../auth/guards/index.js';
 import { Roles } from '../auth/decorators/index.js';
@@ -25,17 +31,23 @@ export class UsersAdminController {
 
   /** GET /api/admin/users — list all users (SUPER_ADMIN only) */
   @Get()
-  async findAll(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-    @Query('search') search?: string,
-  ) {
+  async findAll(@Query() query: ListUsersQueryDto) {
     const result = await this.usersService.findAll({
-      page: page ? parseInt(page, 10) : undefined,
-      limit: limit ? parseInt(limit, 10) : undefined,
-      search,
+      page: query.pageNumber,
+      limit: query.pageSize,
+      search: query.search,
     });
     return { data: result.users, error: null, meta: result.meta };
+  }
+
+  /** POST /api/admin/users — create a user (SUPER_ADMIN only) */
+  @Post()
+  async create(
+    @Body() dto: CreateUserDto,
+    @CurrentUser() user: JwtPayload,
+  ) {
+    const created = await this.usersService.create(dto, user.sub);
+    return { data: created, error: null, meta: null };
   }
 
   /** PATCH /api/admin/users/:id/role — change user role */

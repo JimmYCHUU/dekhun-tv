@@ -11,13 +11,16 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ArticleStatus, Role } from '@prisma/client';
+import { SkipThrottle } from '@nestjs/throttler';
+import { Role } from '@prisma/client';
 import { ArticlesService } from './articles.service.js';
 import {
   CreateArticleDto,
   UpdateArticleDto,
   UpdateStatusDto,
   ToggleBreakingDto,
+  FindPublishedQueryDto,
+  FindArticlesQueryDto,
 } from './dto/index.js';
 import { JwtAuthGuard } from '../auth/guards/index.js';
 import { RolesGuard } from '../auth/guards/index.js';
@@ -33,6 +36,16 @@ const CACHE_TTL_MOST_READ = 60; // 60s for most-read
 
 // ─── PUBLIC ENDPOINTS ──────────────────────────────────
 
+/**
+ * Public read endpoint — exempt from the global throttler.
+ *
+ * Server-side rendering means one visitor's page view arrives as several
+ * requests from a single origin (the frontend container), so a shared per-IP
+ * bucket would cap the entire site at a handful of renders per minute and
+ * serve 429s — which the frontend turns into 404s for crawlers. Read traffic
+ * is protected by caching and by the edge, not by this guard.
+ */
+@SkipThrottle()
 @Controller('articles')
 export class ArticlesPublicController {
   constructor(
@@ -42,30 +55,33 @@ export class ArticlesPublicController {
 
   /** GET /api/articles?category&lang&tag&page — public article list */
   @Get()
-  async findPublished(
-    @Query('category') categorySlug?: string,
-    @Query('tag') tagSlug?: string,
-    @Query('lang') lang?: string,
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-    @Query('status') _status?: string,
-    @Query('sort') _sort?: string,
-    @Query('order') _order?: string,
-  ) {
-    const pageNum = page ? parseInt(page, 10) : 1;
-    const limitNum = limit ? parseInt(limit, 10) : 20;
-    const cacheKey = `articles:pub:${categorySlug ?? 'all'}:${tagSlug ?? 'all'}:${lang ?? 'all'}:p${pageNum}:l${limitNum}`;
+  async findPublished(@Query() query: FindPublishedQueryDto) {
+    // `query.status` is validated but never forwarded: this list is
+    // hard-filtered to PUBLISHED in the service and a client must not be able to
+    // widen it.
+    const page = query.pageNumber;
+    const limit = query.pageSize;
+    // buildKey, not a template string: `category`/`tag`/`lang` are free text and
+    // page/limit reach 100, so hand-built keys let `?category=<junk>&page=99999`
+    // mint unbounded distinct entries in a 256MB allkeys-lru Redis and evict
+    // what real readers need. buildKey returns null for anything out of bounds,
+    // which getOrSet serves uncached.
+    const cacheKey = this.cacheService.buildKey(
+      'articles:pub',
+      { category: query.category, tag: query.tag, lang: query.lang },
+      { page, limit },
+    );
 
     const result = await this.cacheService.getOrSet(
       cacheKey,
       CACHE_TTL_HOMEPAGE,
       () =>
         this.articlesService.findPublished({
-          categorySlug,
-          tagSlug,
-          lang,
-          page: pageNum,
-          limit: limitNum,
+          categorySlug: query.category,
+          tagSlug: query.tag,
+          lang: query.lang,
+          page,
+          limit,
         }),
     );
 
@@ -98,7 +114,8 @@ export class ArticlesPublicController {
   @Get(':slug')
   async findBySlug(@Param('slug') slug: string) {
     const article = await this.articlesService.findBySlug(slug);
-    // Increment view count in the background
+    // Buffered in Redis and flushed to Postgres in batches — never awaited, and
+    // never allowed to fail the read.
     this.articlesService.incrementViews(article.id).catch(() => {});
     return { data: article, error: null, meta: null };
   }
@@ -139,19 +156,15 @@ export class ArticlesAdminController {
   @Get()
   @Roles('REPORTER' as Role, 'EDITOR' as Role, 'SUPER_ADMIN' as Role)
   async findAll(
-    @Query('page') page?: string,
-    @Query('limit') limit?: string,
-    @Query('status') status?: ArticleStatus,
-    @Query('categoryId') categoryId?: string,
-    @Query('search') search?: string,
+    @Query() query: FindArticlesQueryDto,
     @CurrentUser() user?: JwtPayload,
   ) {
     const result = await this.articlesService.findAll({
-      page: page ? parseInt(page, 10) : undefined,
-      limit: limit ? parseInt(limit, 10) : undefined,
-      status,
-      categoryId,
-      search,
+      page: query.pageNumber,
+      limit: query.pageSize,
+      status: query.status,
+      categoryId: query.categoryId,
+      search: query.search,
       // Reporters only see their own articles
       authorId: user?.role === 'REPORTER' ? user.sub : undefined,
     });
@@ -190,8 +203,9 @@ export class ArticlesAdminController {
   async updateStatus(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateStatusDto,
+    @CurrentUser() user: JwtPayload,
   ) {
-    const article = await this.articlesService.updateStatus(id, dto);
+    const article = await this.articlesService.updateStatus(id, dto, user.sub);
     await this.bustArticleCaches();
     return { data: article, error: null, meta: null };
   }
@@ -202,8 +216,13 @@ export class ArticlesAdminController {
   async toggleBreaking(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: ToggleBreakingDto,
+    @CurrentUser() user: JwtPayload,
   ) {
-    const article = await this.articlesService.toggleBreaking(id, dto);
+    const article = await this.articlesService.toggleBreaking(
+      id,
+      dto,
+      user.sub,
+    );
     await this.bustArticleCaches();
     return { data: article, error: null, meta: null };
   }

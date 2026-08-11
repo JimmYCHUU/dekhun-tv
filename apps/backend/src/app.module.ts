@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { envValidationSchema } from './common/config/env.validation';
 import { AppController } from './app.controller';
@@ -43,6 +44,16 @@ import { UsersModule } from './modules/users/users.module';
     // Cloudflare is attributed to the edge IP and the whole world shares one
     // bucket.
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+
+    // Cron infrastructure. The package was a dependency but was never
+    // registered, so @Cron decorators anywhere in the app were inert — which is
+    // why SCHEDULED articles never published.
+    //
+    // In a multi-replica deployment every replica runs these jobs. The
+    // scheduled publisher is safe under that (it promotes with a conditional
+    // updateMany, so a loser updates zero rows), but any future job that is not
+    // idempotent needs a Redis lock.
+    ScheduleModule.forRoot(),
 
     // Database
     PrismaModule,
