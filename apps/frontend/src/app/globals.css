@@ -349,14 +349,37 @@
     text-decoration-color: rgb(var(--accent));
   }
 
+  /* Pull quote.
+     The rule is hairline and neutral — the emphasis comes from the type
+     stepping up in size and weight, not from a coloured bar doing the work
+     alone. Bengali has no true italic, so a faux-italic quote (the usual
+     default) renders as mechanically slanted letterforms and looks broken. */
   .article-body blockquote {
-    border-left: 3px solid rgb(var(--accent));
-    padding-left: 1.15rem;
-    margin-block: 1.8em;
-    font-style: normal; /* Bengali has no true italic; faux italic looks broken */
-    color: rgb(var(--text-secondary));
-    font-size: 1.125rem;
-    line-height: 1.7;
+    border-left: 1px solid rgb(var(--border-strong));
+    padding-left: 1.5rem;
+    margin-block: 2.2em;
+    font-style: normal;
+    font-weight: 500;
+    color: rgb(var(--text-primary));
+    font-size: 1.25rem;
+    line-height: 1.6;
+    letter-spacing: -0.008em;
+    text-wrap: pretty;
+  }
+
+  .article-body blockquote p {
+    margin: 0;
+  }
+
+  .article-body blockquote cite {
+    display: block;
+    margin-top: 0.7em;
+    font-size: 0.8125rem;
+    font-weight: 400;
+    font-style: normal;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgb(var(--text-muted));
   }
 
   .article-body ul,
@@ -424,10 +447,15 @@
   .ProseMirror ol { list-style: decimal; }
   .ProseMirror li::marker { color: rgb(var(--text-muted)); }
 
+  /* Mirrors the published pull-quote treatment so the editor is a preview of
+     the article rather than an approximation of it. */
   .ProseMirror blockquote {
-    border-left: 3px solid rgb(var(--accent));
-    padding-left: 1rem;
-    color: rgb(var(--text-secondary));
+    border-left: 1px solid rgb(var(--border-strong));
+    padding-left: 1.25rem;
+    font-weight: 500;
+    font-size: 1.2rem;
+    line-height: 1.6;
+    color: rgb(var(--text-primary));
   }
 
   .ProseMirror a {
