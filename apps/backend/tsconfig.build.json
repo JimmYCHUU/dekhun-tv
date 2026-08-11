@@ -1,6 +1,16 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    // No incremental builds for the production compile.
+    //
+    // `deleteOutDir` in nest-cli.json wipes dist/ before each build, but the
+    // .tsbuildinfo left behind by the base config survives it — so tsc decides
+    // every output is already up to date, emits nothing, and exits 0 against an
+    // empty dist/. The container then starts and immediately dies with
+    // MODULE_NOT_FOUND. A green build that produces no build is worse than a
+    // failing one.
+    "incremental": false,
+
     // Pin the root so output lands at dist/main.js.
     //
     // Without this, TypeScript infers rootDir from the widest common directory

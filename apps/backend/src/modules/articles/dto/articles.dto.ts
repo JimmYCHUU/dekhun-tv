@@ -8,6 +8,10 @@ import {
   IsUUID,
   MaxLength,
   IsDateString,
+  IsUrl,
+  IsInt,
+  Min,
+  Max,
 } from 'class-validator';
 import { ArticleStatus } from '@prisma/client';
 import { PaginationQueryDto } from '../../../common/dto/pagination.dto.js';
@@ -58,6 +62,63 @@ export class CreateArticleDto {
   @IsDateString()
   @IsOptional()
   scheduledAt?: string;
+
+  /* ── Bilingual and media fields ───────────────────────────────────────
+     These exist on the model and are rendered by the public site. They were
+     absent here, so the CMS could not send them: with
+     `forbidNonWhitelisted: true` an undeclared property is a 400, which meant
+     every save from an editor that included them failed outright. */
+
+  @IsString()
+  @IsOptional()
+  subHeadlineEn?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(160)
+  seoTitleEn?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(320)
+  seoDescriptionEn?: string;
+
+  /** Alt text is an accessibility requirement, not decoration — the lead
+      image on every article was previously unlabelled end to end. */
+  @IsString()
+  @IsOptional()
+  featuredImageAltBn?: string;
+
+  @IsString()
+  @IsOptional()
+  featuredImageAltEn?: string;
+
+  @IsString()
+  @IsOptional()
+  featuredImageCaptionBn?: string;
+
+  @IsString()
+  @IsOptional()
+  featuredImageCaptionEn?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(255)
+  featuredImageCredit?: string;
+
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @IsOptional()
+  videoUrl?: string;
+
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @IsOptional()
+  videoThumbnailUrl?: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(86_400)
+  @IsOptional()
+  videoDurationSec?: number;
 }
 
 /** PUT /admin/articles/:id — update an existing article */
@@ -106,6 +167,64 @@ export class UpdateArticleDto {
   @IsDateString()
   @IsOptional()
   scheduledAt?: string;
+
+  /* ── Bilingual and media fields ───────────────────────────────────────
+     These exist on the model and are rendered by the public site. They were
+     absent here, so the CMS could not send them: with
+     `forbidNonWhitelisted: true` an undeclared property is a 400, which meant
+     every save from an editor that included them failed outright. */
+
+  @IsString()
+  @IsOptional()
+  subHeadlineEn?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(160)
+  seoTitleEn?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(320)
+  seoDescriptionEn?: string;
+
+  /** Alt text is an accessibility requirement, not decoration — the lead
+      image on every article was previously unlabelled end to end. */
+  @IsString()
+  @IsOptional()
+  featuredImageAltBn?: string;
+
+  @IsString()
+  @IsOptional()
+  featuredImageAltEn?: string;
+
+  @IsString()
+  @IsOptional()
+  featuredImageCaptionBn?: string;
+
+  @IsString()
+  @IsOptional()
+  featuredImageCaptionEn?: string;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(255)
+  featuredImageCredit?: string;
+
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @IsOptional()
+  videoUrl?: string;
+
+  @IsUrl({ protocols: ['http', 'https'], require_protocol: true })
+  @IsOptional()
+  videoThumbnailUrl?: string;
+
+  @IsInt()
+  @Min(0)
+  @Max(86_400)
+  @IsOptional()
+  videoDurationSec?: number;
+
 }
 
 /** PATCH /admin/articles/:id/status — change article status */

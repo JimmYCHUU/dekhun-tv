@@ -55,7 +55,15 @@ const ARTICLE_LIST_SELECT = {
   titleBn: true,
   titleEn: true,
   subHeadline: true,
+  subHeadlineEn: true,
   featuredImageUrl: true,
+  featuredImageAltBn: true,
+  featuredImageAltEn: true,
+  // Cards show a play affordance and a duration, so the video fields belong in
+  // the list projection even though the body does not.
+  videoUrl: true,
+  videoThumbnailUrl: true,
+  videoDurationSec: true,
   categoryId: true,
   authorId: true,
   status: true,
@@ -149,12 +157,23 @@ export class ArticlesService implements OnModuleInit, OnModuleDestroy {
         titleBn: dto.titleBn,
         titleEn: dto.titleEn,
         subHeadline: dto.subHeadline,
+        subHeadlineEn: dto.subHeadlineEn,
+        featuredImageAltBn: dto.featuredImageAltBn,
+        featuredImageAltEn: dto.featuredImageAltEn,
+        featuredImageCaptionBn: dto.featuredImageCaptionBn,
+        featuredImageCaptionEn: dto.featuredImageCaptionEn,
+        featuredImageCredit: dto.featuredImageCredit,
+        videoUrl: dto.videoUrl,
+        videoThumbnailUrl: dto.videoThumbnailUrl,
+        videoDurationSec: dto.videoDurationSec,
         bodyBn: dto.bodyBn as Prisma.InputJsonValue,
         bodyEn: dto.bodyEn as Prisma.InputJsonValue,
         featuredImageUrl: dto.featuredImageUrl,
         categoryId: dto.categoryId,
         authorId,
         seoTitle: dto.seoTitle,
+        seoTitleEn: dto.seoTitleEn,
+        seoDescriptionEn: dto.seoDescriptionEn,
         seoDescription: dto.seoDescription,
         scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null,
         articleTags: dto.tagIds?.length
@@ -348,11 +367,40 @@ export class ArticlesService implements OnModuleInit, OnModuleDestroy {
         ...(dto.titleBn !== undefined && { titleBn: dto.titleBn }),
         ...(dto.titleEn !== undefined && { titleEn: dto.titleEn }),
         ...(dto.subHeadline !== undefined && { subHeadline: dto.subHeadline }),
+        ...(dto.subHeadlineEn !== undefined && {
+          subHeadlineEn: dto.subHeadlineEn,
+        }),
+        ...(dto.featuredImageAltBn !== undefined && {
+          featuredImageAltBn: dto.featuredImageAltBn,
+        }),
+        ...(dto.featuredImageAltEn !== undefined && {
+          featuredImageAltEn: dto.featuredImageAltEn,
+        }),
+        ...(dto.featuredImageCaptionBn !== undefined && {
+          featuredImageCaptionBn: dto.featuredImageCaptionBn,
+        }),
+        ...(dto.featuredImageCaptionEn !== undefined && {
+          featuredImageCaptionEn: dto.featuredImageCaptionEn,
+        }),
+        ...(dto.featuredImageCredit !== undefined && {
+          featuredImageCredit: dto.featuredImageCredit,
+        }),
+        ...(dto.videoUrl !== undefined && { videoUrl: dto.videoUrl }),
+        ...(dto.videoThumbnailUrl !== undefined && {
+          videoThumbnailUrl: dto.videoThumbnailUrl,
+        }),
+        ...(dto.videoDurationSec !== undefined && {
+          videoDurationSec: dto.videoDurationSec,
+        }),
         ...(dto.bodyBn !== undefined && { bodyBn: dto.bodyBn as Prisma.InputJsonValue }),
         ...(dto.bodyEn !== undefined && { bodyEn: dto.bodyEn as Prisma.InputJsonValue }),
         ...(dto.featuredImageUrl !== undefined && { featuredImageUrl: dto.featuredImageUrl }),
         ...(dto.categoryId !== undefined && { categoryId: dto.categoryId }),
         ...(dto.seoTitle !== undefined && { seoTitle: dto.seoTitle }),
+        ...(dto.seoTitleEn !== undefined && { seoTitleEn: dto.seoTitleEn }),
+        ...(dto.seoDescriptionEn !== undefined && {
+          seoDescriptionEn: dto.seoDescriptionEn,
+        }),
         ...(dto.seoDescription !== undefined && { seoDescription: dto.seoDescription }),
         ...(dto.scheduledAt !== undefined && {
           scheduledAt: dto.scheduledAt ? new Date(dto.scheduledAt) : null,
