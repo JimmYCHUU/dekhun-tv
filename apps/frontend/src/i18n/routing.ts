@@ -26,10 +26,20 @@ export const routing = defineRouting({
   defaultLocale: 'bn',
   localePrefix: 'as-needed',
 
-  // Detection is on so a first-time visitor with an English browser lands on
-  // English, but an explicit choice (the NEXT_LOCALE cookie set by the
-  // switcher) always wins over the Accept-Language header.
-  localeDetection: true,
+  // Detection is OFF, deliberately.
+  //
+  // Two reasons. Product: this is a Bangladeshi outlet whose primary audience
+  // reads Bengali, and the root URL should serve Bengali to everyone rather
+  // than bouncing a reader to /en because their browser happens to be set to
+  // English — the language switcher is right there in the masthead.
+  //
+  // Technical: with detection on, `as-needed` prefixing issued a 307 from `/`
+  // to `/` — an infinite redirect loop on every unprefixed (i.e. every
+  // Bengali) URL. `/bn` correctly canonicalised to `/`, but `/` never
+  // resolved. Turning detection off makes the default locale resolve without
+  // a redirect at all, which is also one fewer round trip on the hottest path
+  // on the site.
+  localeDetection: false,
 });
 
 export type Locale = (typeof routing.locales)[number];

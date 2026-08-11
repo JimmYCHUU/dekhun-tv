@@ -10,6 +10,7 @@
     "home": "Home",
     "video": "Video",
     "latest": "Latest",
+    "menu": "Menu",
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "mainNavigation": "Main navigation",
@@ -24,6 +25,20 @@
     "business": "Business",
     "international": "World",
     "breaking-news": "Breaking"
+  },
+
+  "section": {
+    "description": "The latest {name} news, analysis and video from Dekhun TV.",
+    "topics": "Filter by topic",
+    "allStories": "All stories",
+    "subsections": "Sub-sections",
+    "moreStories": "More stories",
+    "taggedWith": "Tagged {tag}"
+  },
+
+  "tag": {
+    "label": "Tag",
+    "description": "Every Dekhun TV story tagged {name}, newest first."
   },
 
   "breaking": {
@@ -46,6 +61,7 @@
     "shareOn": "Share on {network}",
     "copyLink": "Copy link",
     "linkCopied": "Link copied",
+    "copyFailed": "Couldn't copy the link",
     "photoCredit": "Photo: {credit}",
     "watch": "Watch",
     "duration": "{minutes}:{seconds}"
@@ -89,7 +105,16 @@
     "dateFrom": "From",
     "dateTo": "To",
     "applyDate": "Apply dates",
-    "clearFilters": "Clear filters"
+    "clearFilters": "Clear filters",
+    "clear": "Clear search",
+    "filters": "Filters",
+    "sort": "Sort by",
+    "sortRelevance": "Relevance",
+    "sortNewest": "Newest first",
+    "sortOldest": "Oldest first",
+    "took": "({ms}ms)",
+    "prompt": "What are you looking for?",
+    "promptHint": "Search headlines, topics and the people in the news."
   },
 
   "pagination": {
@@ -103,6 +128,7 @@
 
   "footer": {
     "categories": "Sections",
+    "social": "Dekhun TV on social media",
     "about": "About us",
     "contact": "Contact",
     "privacy": "Privacy policy",
@@ -123,7 +149,128 @@
     "later": "Not now",
     "loading": "Please wait…",
     "dismiss": "Dismiss",
-    "blocked": "Notifications are blocked in your browser."
+    "blocked": "Notifications are blocked in your browser.",
+    "failed": "We couldn't turn notifications on. Please try again shortly.",
+    "subscribed": "Notifications are on"
+  },
+
+  "ad": {
+    "label": "Advertisement",
+    "placeholder": "Ad slot · {size}"
+  },
+
+  "pages": {
+    "draftNoticeTitle": "Draft page",
+    "draftNoticeBody": "The text on this page is placeholder copy. Dekhun TV must supply its own final wording before this page is published.",
+    "toBeSupplied": "To be supplied"
+  },
+
+  "about": {
+    "title": "About us",
+    "metaDescription": "About Dekhun TV — our purpose, our newsroom and our editorial standards.",
+    "lede": "Dekhun TV publishes in both Bengali and English. The descriptions on this page are not final.",
+    "sections": {
+      "mission": {
+        "title": "Our purpose",
+        "body": "The outlet's own account of why Dekhun TV exists, what it promises readers and the journalism it prioritises goes here."
+      },
+      "newsroom": {
+        "title": "Our newsroom",
+        "body": "Introduce the editorial team, reporters and bureaux, and explain how stories are chosen."
+      },
+      "standards": {
+        "title": "Editorial standards",
+        "body": "Set out how facts are verified, how sources are used, and how impartiality and conflicts of interest are handled."
+      },
+      "corrections": {
+        "title": "Corrections",
+        "body": "Describe how errors are corrected, how corrections are marked, and how readers are told about them."
+      },
+      "ownership": {
+        "title": "Ownership and publisher",
+        "body": "Ownership, publisher and registration details are to be supplied by Dekhun TV. Nothing has been assumed or invented here."
+      }
+    }
+  },
+
+  "contact": {
+    "title": "Contact",
+    "metaDescription": "Contact Dekhun TV — newsdesk, advertising, corrections and office.",
+    "lede": "Real addresses, phone numbers and email addresses have not been added yet. Dekhun TV must supply them before this page is published.",
+    "sections": {
+      "newsroom": {
+        "title": "Newsdesk",
+        "body": "The address for news tips, information and story submissions goes here."
+      },
+      "advertising": {
+        "title": "Advertising",
+        "body": "Contact details for advertising and commercial enquiries go here."
+      },
+      "corrections": {
+        "title": "Corrections and complaints",
+        "body": "Explain where and how to report an error in a story."
+      },
+      "office": {
+        "title": "Office",
+        "body": "The head office address and opening hours are to be supplied by Dekhun TV."
+      }
+    }
+  },
+
+  "privacy": {
+    "title": "Privacy policy",
+    "metaDescription": "What Dekhun TV collects and how it is used.",
+    "lede": "This policy is a draft. It needs legal review and Dekhun TV's own final wording before publication.",
+    "sections": {
+      "collection": {
+        "title": "What we collect",
+        "body": "A complete list of what is collected, why it is collected and how long it is kept goes here."
+      },
+      "notifications": {
+        "title": "Push notifications",
+        "body": "If you grant permission, your browser's notification token is stored on our servers so that breaking news can be sent to you. You can withdraw permission at any time in your browser settings."
+      },
+      "storage": {
+        "title": "Cookies and browser storage",
+        "body": "Your language and theme preference, and your choice about notifications, are stored in your own browser. If additional cookies are used for advertising or measurement, list them here."
+      },
+      "thirdParty": {
+        "title": "Third-party services",
+        "body": "Name the third-party services used for advertising, analytics or notifications, and link to their policies."
+      },
+      "rights": {
+        "title": "Your rights",
+        "body": "Explain how a reader can ask to see, correct or delete the information held about them."
+      }
+    }
+  },
+
+  "terms": {
+    "title": "Terms of use",
+    "metaDescription": "The terms on which the Dekhun TV website may be used.",
+    "lede": "These terms are a draft. They need legal review and Dekhun TV's own final wording before publication.",
+    "sections": {
+      "acceptance": {
+        "title": "Acceptance",
+        "body": "State clearly which terms a reader accepts by using the site."
+      },
+      "content": {
+        "title": "Use of content",
+        "body": "Set out how stories, photographs and video may be used beyond personal reading."
+      },
+      "copyright": {
+        "title": "Copyright",
+        "body": "Cover ownership, the rules for quotation, and how to report an infringement."
+      },
+      "liability": {
+        "title": "Limits of liability",
+        "body": "Limits relating to accuracy and to external links are to be drafted with legal advice."
+      },
+      "changes": {
+        "title": "Changes to these terms",
+        "body": "Explain how readers will be told when these terms change."
+      }
+    }
   },
 
   "theme": {
@@ -131,12 +278,17 @@
     "light": "Light",
     "dark": "Dark",
     "system": "System",
-    "toggle": "Change theme"
+    "toggle": "Change theme",
+    "current": "Theme: {mode}"
   },
 
   "language": {
     "label": "Language",
-    "switchTo": "Read in {language}"
+    "switchTo": "Read in {language}",
+    "short": {
+      "bn": "বাং",
+      "en": "EN"
+    }
   },
 
   "error": {

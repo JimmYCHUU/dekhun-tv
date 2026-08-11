@@ -1,8 +1,11 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { notFound } from 'next/navigation';
 import { hasLocale, NextIntlClientProvider } from 'next-intl';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import '../../globals.css';
 import PushNotificationPrompt from '@/components/PushNotificationPrompt';
+import ThemeScript from '@/components/ThemeScript';
+import { fontVariables } from '@/lib/fonts';
 import { routing, localeTags, type Locale } from '@/i18n/routing';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -12,6 +15,19 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
  * request. Combined with `setRequestLocale` below, this is what lets the
  * public pages stay static where their data allows.
  */
+/**
+ * Browser chrome follows the theme, so the status bar does not sit as a bright
+ * band above a dark interface.
+ */
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FCFBFA' },
+    { media: '(prefers-color-scheme: dark)', color: '#100E0B' },
+  ],
+};
+
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
@@ -127,10 +143,25 @@ export default async function LocaleLayout({
   // opts into dynamic rendering the moment it reads a translation.
   setRequestLocale(locale);
 
+  const t = await getTranslations('nav');
+
   return (
-    <NextIntlClientProvider>
-      {children}
-      <PushNotificationPrompt />
-    </NextIntlClientProvider>
+    // suppressHydrationWarning: ThemeScript stamps data-theme on this element
+    // before React hydrates. The mismatch is deliberate and is the whole point
+    // of running that script before first paint.
+    <html lang={localeTags[locale]} suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
+      <body className={`${fontVariables} font-bn-sans antialiased`}>
+        <a href="#main" className="skip-link">
+          {t('skipToContent')}
+        </a>
+        <NextIntlClientProvider>
+          {children}
+          <PushNotificationPrompt />
+        </NextIntlClientProvider>
+      </body>
+    </html>
   );
 }

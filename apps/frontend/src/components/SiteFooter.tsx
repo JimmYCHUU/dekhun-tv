@@ -1,130 +1,262 @@
-'use client';
+import { getTranslations } from 'next-intl/server';
+import { Link } from '@/i18n/routing';
+import { getCategories, orEmpty } from '@/lib/news-api';
+import { Mark } from '@/components/Wordmark';
+import { PushSubscribeButton } from '@/components/PushNotificationPrompt';
+import type { Locale } from '@/i18n/routing';
 
-import Link from 'next/link';
-import Image from 'next/image';
-import { useLanguage } from '@/lib/language-context';
+/**
+ * Site footer.
+ *
+ * A **server component**. The old one was `'use client'` for a single reason —
+ * `useLanguage()` — which pulled the entire footer, its link tables and its
+ * category list into the client bundle of every page.
+ *
+ * What was wrong beyond that:
+ *
+ *  - The sections were a hardcoded array of five slugs, one of four such copies
+ *    in the codebase, so a section added in the CMS never appeared here.
+ *  - The social buttons were the literal characters `f`, `▶` and `𝕏`, all three
+ *    pointing at `#`.
+ *  - The subscribe button had no handler at all.
+ *  - Half the strings came from `t()` and half from inline ternaries.
+ *
+ * The shape is a masthead rather than four equal columns: identity and the
+ * one action we want (alerts) on top, navigation beneath it, imprint last. A
+ * footer is the last thing a reader sees, and four identical stacks of links is
+ * what a footer looks like when nobody decided anything.
+ */
 
-const FOOTER_LINKS = [
+/**
+ * Social accounts come from the environment so that an account the outlet has
+ * not set up yet renders as nothing at all. A live-looking link to `#` is worse
+ * than an absent one.
+ */
+interface SocialNetwork {
+  name: string;
+  href?: string;
+  Icon: React.ComponentType<{ className?: string }>;
+}
+
+const SOCIAL_NETWORKS: SocialNetwork[] = [
   {
-    title: 'বিভাগসমূহ',
-    titleEn: 'Categories',
-    links: [
-      { href: '/politics', label: 'রাজনীতি', labelEn: 'Politics' },
-      { href: '/entertainment', label: 'বিনোদন', labelEn: 'Entertainment' },
-      { href: '/sports', label: 'খেলাধুলা', labelEn: 'Sports' },
-      { href: '/business', label: 'অর্থনীতি', labelEn: 'Business' },
-      { href: '/international', label: 'আন্তর্জাতিক', labelEn: 'International' },
-    ],
+    name: 'Facebook',
+    href: process.env.NEXT_PUBLIC_SOCIAL_FACEBOOK,
+    Icon: FacebookIcon,
   },
   {
-    title: 'দেখুন টিভি',
-    titleEn: 'Dekhun TV',
-    links: [
-      { href: '/about', label: 'আমাদের সম্পর্কে', labelEn: 'About Us' },
-      { href: '/contact', label: 'যোগাযোগ', labelEn: 'Contact' },
-      { href: '/privacy', label: 'গোপনীয়তা নীতি', labelEn: 'Privacy Policy' },
-      { href: '/terms', label: 'ব্যবহারের শর্তাবলী', labelEn: 'Terms of Use' },
-    ],
+    name: 'YouTube',
+    href: process.env.NEXT_PUBLIC_SOCIAL_YOUTUBE,
+    Icon: YouTubeIcon,
   },
+  { name: 'X', href: process.env.NEXT_PUBLIC_SOCIAL_X, Icon: XIcon },
 ];
 
-const SOCIAL_LINKS = [
-  { label: 'Facebook', href: '#', icon: 'fb' },
-  { label: 'YouTube', href: '#', icon: 'yt' },
-  { label: 'X (Twitter)', href: '#', icon: 'tw' },
-];
+const COMPANY_LINKS = [
+  { href: '/about', key: 'about' },
+  { href: '/contact', key: 'contact' },
+  { href: '/privacy', key: 'privacy' },
+  { href: '/terms', key: 'terms' },
+] as const;
 
-export default function SiteFooter() {
-  const { lang, t } = useLanguage();
+export default async function SiteFooter({ locale }: { locale: Locale }) {
+  const [t, tSite, categoriesResult] = await Promise.all([
+    getTranslations('footer'),
+    getTranslations('site'),
+    getCategories(),
+  ]);
+
+  // Top-level sections only, matching the masthead. If the API is unavailable
+  // the block simply does not render — a footer is not worth an error state.
+  const sections = orEmpty(categoriesResult)
+    .filter((category) => !category.parentId)
+    .slice(0, 9);
+
+  const socials = SOCIAL_NETWORKS.filter(
+    (network): network is SocialNetwork & { href: string } =>
+      Boolean(network.href),
+  );
+
+  const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-ink text-white/80">
-      <div className="max-w-7xl mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
-          {/* Brand */}
+    // `surface-inverse` is the token's stated purpose: the footer is the one
+    // full-width slab on the page, and the 2px accent rule above it is the
+    // broadcast lower-third that separates it from the story.
+    <footer className="mt-section border-t-2 border-line-accent bg-surface-inverse text-content-inverse">
+      <div className="mx-auto max-w-shell px-4 lg:px-6">
+        {/* ── Masthead ─────────────────────────────────────────────────── */}
+        <div className="grid gap-10 border-b border-content-inverse/10 py-12 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:py-14">
           <div>
-            <div className="flex items-center gap-3 mb-4">
-              <Image
-                src="/logo.png"
-                alt="দেখুন টিভি — Dekhun TV"
-                width={96}
-                height={96}
-                className="h-20 w-20 rounded-xl"
-              />
-              <div>
-                <span className="block font-bn-serif text-2xl font-bold text-white leading-tight">
-                  দেখুন টিভি
-                </span>
-                <span className="block text-xs font-ui text-white/40 tracking-[0.2em] uppercase">
-                  Dekhun TV
-                </span>
-              </div>
-            </div>
-            <p className="text-sm text-white/50 leading-relaxed font-bn-sans">
-              {lang === 'en'
-                ? "Bangladesh's most trusted bilingual news portal."
-                : 'বাংলাদেশের সবচেয়ে নির্ভরযোগ্য দ্বিভাষিক সংবাদ পোর্টাল।'}
-            </p>
-
-            {/* Social */}
-            <div className="flex gap-3 mt-5">
-              {SOCIAL_LINKS.map((social) => (
-                <a
-                  key={social.icon}
-                  href={social.href}
-                  aria-label={social.label}
-                  className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-sm hover:bg-brand transition"
+            <Link
+              href="/"
+              className="inline-flex items-center gap-3 rounded-sm"
+              aria-label={tSite('name')}
+            >
+              <Mark className="h-9 w-auto shrink-0" />
+              <span className="flex flex-col leading-none">
+                <span
+                  className={`text-head-md font-extrabold tracking-[-0.02em] ${
+                    locale === 'bn' ? 'font-bn-display' : 'font-sans'
+                  }`}
                 >
-                  {social.icon === 'fb' && 'f'}
-                  {social.icon === 'yt' && '▶'}
-                  {social.icon === 'tw' && '𝕏'}
-                </a>
-              ))}
-            </div>
+                  {tSite('name')}
+                </span>
+                <span className="mt-2 text-label-sm font-semibold uppercase text-content-inverse/55">
+                  {tSite('tagline')}
+                </span>
+              </span>
+            </Link>
+
+            <p className="mt-6 max-w-measure text-body-sm text-content-inverse/65">
+              {tSite('description')}
+            </p>
           </div>
 
-          {/* Link columns */}
-          {FOOTER_LINKS.map((col) => (
-            <div key={col.title}>
-              <h4 className="text-sm font-bold text-white mb-4 font-bn-sans">
-                {lang === 'en' ? col.titleEn : col.title}
-              </h4>
-              <ul className="space-y-2.5">
-                {col.links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-white/50 hover:text-brand transition font-bn-sans"
-                    >
-                      {lang === 'en' ? link.labelEn : link.label}
-                    </Link>
+          <div className="flex flex-col items-start gap-3 lg:items-end lg:text-right">
+            <h2 className="text-label-xs font-bold uppercase text-content-inverse/60">
+              {t('stayConnected')}
+            </h2>
+            <p className="max-w-[36ch] text-body-sm text-content-inverse/65">
+              {t('subscribeDesc')}
+            </p>
+            <PushSubscribeButton className="mt-1" />
+          </div>
+        </div>
+
+        {/* ── Navigation ───────────────────────────────────────────────── */}
+        <div className="grid gap-10 py-12 md:grid-cols-[2fr_1fr] md:gap-16">
+          {sections.length > 0 && (
+            <nav aria-label={t('categories')}>
+              <h2 className="text-label-xs font-bold uppercase text-content-inverse/60">
+                {t('categories')}
+              </h2>
+              <ul className="mt-5 grid grid-cols-2 gap-x-8 gap-y-3.5 sm:grid-cols-3">
+                {sections.map((category) => (
+                  <li key={category.id}>
+                    <FooterLink href={`/${category.slug}`}>
+                      {locale === 'en'
+                        ? (category.nameEn ?? category.nameBn)
+                        : category.nameBn}
+                    </FooterLink>
                   </li>
                 ))}
               </ul>
-            </div>
-          ))}
+            </nav>
+          )}
 
-          {/* App / Newsletter */}
-          <div>
-            <h4 className="text-sm font-bold text-white mb-4 font-bn-sans">
-              {t('stay_connected')}
-            </h4>
-            <p className="text-sm text-white/50 mb-4 font-bn-sans">
-              {t('subscribe_desc')}
-            </p>
-            <button className="px-5 py-2.5 bg-brand hover:bg-brand-dark text-white text-sm font-semibold rounded-lg transition font-ui">
-              🔔 Subscribe
-            </button>
-          </div>
+          <nav aria-label={t('company')}>
+            <h2 className="text-label-xs font-bold uppercase text-content-inverse/60">
+              {t('company')}
+            </h2>
+            <ul className="mt-5 space-y-3.5">
+              {COMPANY_LINKS.map((link) => (
+                <li key={link.href}>
+                  <FooterLink href={link.href}>{t(link.key)}</FooterLink>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
-        {/* Bottom bar */}
-        <div className="border-t border-white/10 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-white/30 font-ui">
-            © {new Date().getFullYear()} Dekhun TV. {t('all_rights')}
+        {/* ── Imprint ──────────────────────────────────────────────────── */}
+        <div className="flex flex-col-reverse items-start gap-5 border-t border-content-inverse/10 py-7 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-label-sm text-content-inverse/55">
+            {/* The year is passed as a string on purpose: ICU would format a
+                number, and 2026 comes back as "২,০২৬". */}
+            {t('copyright', { year: String(year) })} {t('allRights')}
           </p>
+
+          {socials.length > 0 && (
+            <nav aria-label={t('social')}>
+              <ul className="flex items-center gap-2">
+                {socials.map(({ name, href, Icon }) => (
+                  <li key={name}>
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t('followOn', { network: name })}
+                      className="
+                        pressable grid size-9 place-items-center rounded-sm
+                        border border-content-inverse/15 text-content-inverse/70
+                        transition-colors duration-fast ease-out
+                        hover:border-content-inverse/40 hover:text-content-inverse
+                      "
+                    >
+                      <Icon className="size-4" />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          )}
         </div>
       </div>
     </footer>
+  );
+}
+
+function FooterLink({
+  href,
+  children,
+}: {
+  href: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className="text-body-sm text-content-inverse/70 transition-colors duration-fast ease-out hover:text-content-inverse"
+    >
+      {children}
+    </Link>
+  );
+}
+
+/* ── Social marks ───────────────────────────────────────────────────────
+   Real vector glyphs. `currentColor` so they inherit the link's colour and its
+   hover transition, and `aria-hidden` because the accessible name belongs to
+   the link, not to the icon. */
+
+function FacebookIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M24 12.07C24 5.4 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.05V9.41c0-3.02 1.79-4.69 4.53-4.69 1.31 0 2.68.24 2.68.24v2.96h-1.51c-1.49 0-1.95.93-1.95 1.89v2.26h3.32l-.53 3.49h-2.79V24C19.61 23.1 24 18.1 24 12.07Z" />
+    </svg>
+  );
+}
+
+function YouTubeIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M23.5 6.9a3 3 0 0 0-2.12-2.12C19.5 4.27 12 4.27 12 4.27s-7.5 0-9.38.51A3 3 0 0 0 .5 6.9C0 8.79 0 12 0 12s0 3.21.5 5.1a3 3 0 0 0 2.12 2.12c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3 3 0 0 0 2.12-2.12C24 15.21 24 12 24 12s0-3.21-.5-5.1ZM9.6 15.6V8.4l6.24 3.6L9.6 15.6Z" />
+    </svg>
+  );
+}
+
+function XIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      className={className}
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path d="M18.24 2.25h3.31l-7.23 8.26L22.83 21.75h-6.66l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23 5.45-6.23Zm-1.16 17.52h1.83L7.08 4.13H5.12l11.96 15.64Z" />
+    </svg>
   );
 }

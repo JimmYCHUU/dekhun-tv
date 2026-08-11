@@ -57,9 +57,15 @@ export default function middleware(request: NextRequest) {
 
 export const config = {
   /**
-   * Run on everything except Next internals, the API proxy and files with an
-   * extension. Matching static assets would add latency to every image and
-   * font request for no benefit.
+   * Run on everything except Next internals, the API proxy and static files.
+   *
+   * The exclusion is by KNOWN ASSET EXTENSION rather than "any path containing
+   * a dot". The looser form also excluded `/feed.xml`, which is a real
+   * localised route — so the RSS feed was never locale-rewritten and 404'd,
+   * while `/en/feed.xml` worked. Extension lists are easy to get subtly wrong
+   * in exactly this way, so keep this list narrow and deliberate.
    */
-  matcher: ['/((?!api|_next|_vercel|.*\\..*).*)'],
+  matcher: [
+    '/((?!api|_next|_vercel|.*\\.(?:ico|png|jpg|jpeg|gif|svg|webp|avif|woff|woff2|ttf|otf|css|js|map|txt|webmanifest)$).*)',
+  ],
 };
