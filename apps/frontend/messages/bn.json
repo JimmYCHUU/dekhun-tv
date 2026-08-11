@@ -1,0 +1,158 @@
+{
+  "site": {
+    "name": "দেখুন টিভি",
+    "nameLatin": "Dekhun TV",
+    "tagline": "বাংলাদেশের দ্বিভাষিক সংবাদমাধ্যম",
+    "description": "বাংলাদেশের সবচেয়ে নির্ভরযোগ্য দ্বিভাষিক সংবাদ পোর্টাল। রাজনীতি, খেলাধুলা, বিনোদন, অর্থনীতি ও আন্তর্জাতিক খবর।"
+  },
+
+  "nav": {
+    "home": "প্রচ্ছদ",
+    "video": "ভিডিও",
+    "latest": "সর্বশেষ",
+    "openMenu": "মেনু খুলুন",
+    "closeMenu": "মেনু বন্ধ করুন",
+    "mainNavigation": "প্রধান মেনু",
+    "skipToContent": "মূল বিষয়বস্তুতে যান",
+    "breadcrumb": "ব্রেডক্রাম্ব"
+  },
+
+  "category": {
+    "politics": "রাজনীতি",
+    "entertainment": "বিনোদন",
+    "sports": "খেলাধুলা",
+    "business": "অর্থনীতি",
+    "international": "আন্তর্জাতিক",
+    "breaking-news": "সদ্যখবর"
+  },
+
+  "breaking": {
+    "label": "ব্রেকিং",
+    "region": "ব্রেকিং নিউজ",
+    "pause": "থামান",
+    "resume": "চালু করুন"
+  },
+
+  "article": {
+    "readingTime": "{minutes} মিনিট পড়ার সময়",
+    "views": "{count} বার পঠিত",
+    "publishedOn": "প্রকাশিত {date}",
+    "updatedOn": "সর্বশেষ হালনাগাদ {date}",
+    "by": "লিখেছেন",
+    "tags": "ট্যাগ",
+    "related": "সম্পর্কিত খবর",
+    "seeAll": "সব দেখুন",
+    "share": "শেয়ার",
+    "shareOn": "{network}-এ শেয়ার করুন",
+    "copyLink": "লিঙ্ক কপি করুন",
+    "linkCopied": "লিঙ্ক কপি হয়েছে",
+    "photoCredit": "ছবি: {credit}",
+    "watch": "দেখুন",
+    "duration": "{minutes}:{seconds}"
+  },
+
+  "time": {
+    "justNow": "এইমাত্র",
+    "minutesAgo": "{count} মিনিট আগে",
+    "hoursAgo": "{count} ঘণ্টা আগে",
+    "daysAgo": "{count} দিন আগে"
+  },
+
+  "sidebar": {
+    "mostRead": "সর্বাধিক পঠিত",
+    "latest": "সর্বশেষ",
+    "editorsPicks": "সম্পাদকের পছন্দ"
+  },
+
+  "home": {
+    "latestNews": "সর্বশেষ সংবাদ",
+    "topStories": "প্রধান খবর",
+    "moreIn": "{category} বিভাগের আরও খবর"
+  },
+
+  "search": {
+    "title": "সংবাদ অনুসন্ধান",
+    "placeholder": "খবর খুঁজুন…",
+    "inputPlaceholder": "কী খুঁজছেন? বাংলা বা English-এ লিখুন…",
+    "submit": "অনুসন্ধান",
+    "label": "সংবাদ অনুসন্ধান",
+    "suggestions": "অনুসন্ধানের পরামর্শ",
+    "allResults": "“{query}” এর সকল ফলাফল",
+    "resultsFound": "{count} টি ফলাফল পাওয়া গেছে",
+    "searching": "খোঁজা হচ্ছে…",
+    "noResults": "কোনো ফলাফল পাওয়া যায়নি",
+    "noResultsHint": "অন্য কীওয়ার্ড দিয়ে আবার চেষ্টা করুন",
+    "failed": "অনুসন্ধান করা যায়নি। আবার চেষ্টা করুন।",
+    "allCategories": "সব বিভাগ",
+    "categoryFilter": "বিভাগ ফিল্টার",
+    "dateFilter": "তারিখ ফিল্টার",
+    "dateFrom": "থেকে",
+    "dateTo": "পর্যন্ত",
+    "applyDate": "তারিখ প্রয়োগ করুন",
+    "clearFilters": "ফিল্টার মুছুন"
+  },
+
+  "pagination": {
+    "previous": "আগে",
+    "next": "পরে",
+    "page": "পৃষ্ঠা {page}",
+    "pageOf": "{total} পৃষ্ঠার {page} নম্বর",
+    "goToPage": "{page} নম্বর পৃষ্ঠায় যান",
+    "label": "পৃষ্ঠা নেভিগেশন"
+  },
+
+  "footer": {
+    "categories": "বিভাগসমূহ",
+    "about": "আমাদের সম্পর্কে",
+    "contact": "যোগাযোগ",
+    "privacy": "গোপনীয়তা নীতি",
+    "terms": "ব্যবহারের শর্তাবলী",
+    "company": "দেখুন টিভি",
+    "stayConnected": "আমাদের সাথে থাকুন",
+    "subscribeDesc": "ব্রেকিং নিউজ পুশ নোটিফিকেশন পেতে সাবস্ক্রাইব করুন।",
+    "subscribe": "সাবস্ক্রাইব করুন",
+    "followOn": "{network}-এ আমাদের অনুসরণ করুন",
+    "allRights": "সর্বস্বত্ব সংরক্ষিত।",
+    "copyright": "© {year} দেখুন টিভি"
+  },
+
+  "push": {
+    "title": "ব্রেকিং নিউজ আপডেট পান",
+    "description": "গুরুত্বপূর্ণ খবর সবার আগে পেতে পুশ নোটিফিকেশন চালু করুন।",
+    "accept": "হ্যাঁ, চালু করুন",
+    "later": "পরে",
+    "loading": "অপেক্ষা করুন…",
+    "dismiss": "বন্ধ করুন",
+    "blocked": "আপনার ব্রাউজারে নোটিফিকেশন বন্ধ করা আছে।"
+  },
+
+  "theme": {
+    "label": "থিম",
+    "light": "লাইট",
+    "dark": "ডার্ক",
+    "system": "সিস্টেম অনুযায়ী",
+    "toggle": "থিম পরিবর্তন করুন"
+  },
+
+  "language": {
+    "label": "ভাষা",
+    "switchTo": "{language}-এ পড়ুন"
+  },
+
+  "error": {
+    "title": "কিছু একটা ভুল হয়েছে",
+    "description": "আমরা পাতাটি দেখাতে পারিনি। আবার চেষ্টা করুন।",
+    "retry": "আবার চেষ্টা করুন",
+    "goHome": "প্রচ্ছদে ফিরুন",
+    "notFoundTitle": "পাতাটি পাওয়া যায়নি",
+    "notFoundDescription": "আপনি যে পাতাটি খুঁজছেন সেটি সরানো হয়েছে বা কখনও ছিল না।",
+    "offline": "সংবাদ লোড করা যাচ্ছে না। আপনার ইন্টারনেট সংযোগ পরীক্ষা করুন।",
+    "emptyCategory": "এই বিভাগে এখনও কোনো খবর প্রকাশিত হয়নি।",
+    "emptyTag": "এই ট্যাগে এখনও কোনো খবর নেই।"
+  },
+
+  "loading": {
+    "articles": "খবর লোড হচ্ছে",
+    "generic": "লোড হচ্ছে"
+  }
+}

@@ -1,0 +1,158 @@
+{
+  "site": {
+    "name": "Dekhun TV",
+    "nameLatin": "Dekhun TV",
+    "tagline": "Bangladesh, in two languages",
+    "description": "Bangladesh's bilingual news service — politics, sport, entertainment, business and world news."
+  },
+
+  "nav": {
+    "home": "Home",
+    "video": "Video",
+    "latest": "Latest",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "mainNavigation": "Main navigation",
+    "skipToContent": "Skip to main content",
+    "breadcrumb": "Breadcrumb"
+  },
+
+  "category": {
+    "politics": "Politics",
+    "entertainment": "Entertainment",
+    "sports": "Sport",
+    "business": "Business",
+    "international": "World",
+    "breaking-news": "Breaking"
+  },
+
+  "breaking": {
+    "label": "BREAKING",
+    "region": "Breaking news",
+    "pause": "Pause",
+    "resume": "Resume"
+  },
+
+  "article": {
+    "readingTime": "{minutes} min read",
+    "views": "{count} views",
+    "publishedOn": "Published {date}",
+    "updatedOn": "Updated {date}",
+    "by": "By",
+    "tags": "Tags",
+    "related": "Related stories",
+    "seeAll": "See all",
+    "share": "Share",
+    "shareOn": "Share on {network}",
+    "copyLink": "Copy link",
+    "linkCopied": "Link copied",
+    "photoCredit": "Photo: {credit}",
+    "watch": "Watch",
+    "duration": "{minutes}:{seconds}"
+  },
+
+  "time": {
+    "justNow": "Just now",
+    "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
+    "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
+    "daysAgo": "{count, plural, one {# day ago} other {# days ago}}"
+  },
+
+  "sidebar": {
+    "mostRead": "Most read",
+    "latest": "Latest",
+    "editorsPicks": "Editor's picks"
+  },
+
+  "home": {
+    "latestNews": "Latest news",
+    "topStories": "Top stories",
+    "moreIn": "More in {category}"
+  },
+
+  "search": {
+    "title": "Search news",
+    "placeholder": "Search news…",
+    "inputPlaceholder": "What are you looking for? Type in English or বাংলা…",
+    "submit": "Search",
+    "label": "Search news",
+    "suggestions": "Search suggestions",
+    "allResults": "All results for “{query}”",
+    "resultsFound": "{count, plural, one {# result} other {# results}} found",
+    "searching": "Searching…",
+    "noResults": "No results found",
+    "noResultsHint": "Try a different keyword",
+    "failed": "Search is unavailable. Please try again.",
+    "allCategories": "All sections",
+    "categoryFilter": "Filter by section",
+    "dateFilter": "Filter by date",
+    "dateFrom": "From",
+    "dateTo": "To",
+    "applyDate": "Apply dates",
+    "clearFilters": "Clear filters"
+  },
+
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "page": "Page {page}",
+    "pageOf": "Page {page} of {total}",
+    "goToPage": "Go to page {page}",
+    "label": "Pagination"
+  },
+
+  "footer": {
+    "categories": "Sections",
+    "about": "About us",
+    "contact": "Contact",
+    "privacy": "Privacy policy",
+    "terms": "Terms of use",
+    "company": "Dekhun TV",
+    "stayConnected": "Stay connected",
+    "subscribeDesc": "Subscribe to get breaking news notifications.",
+    "subscribe": "Subscribe",
+    "followOn": "Follow us on {network}",
+    "allRights": "All rights reserved.",
+    "copyright": "© {year} Dekhun TV"
+  },
+
+  "push": {
+    "title": "Get breaking news alerts",
+    "description": "Turn on notifications to hear the important stories first.",
+    "accept": "Turn on",
+    "later": "Not now",
+    "loading": "Please wait…",
+    "dismiss": "Dismiss",
+    "blocked": "Notifications are blocked in your browser."
+  },
+
+  "theme": {
+    "label": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "toggle": "Change theme"
+  },
+
+  "language": {
+    "label": "Language",
+    "switchTo": "Read in {language}"
+  },
+
+  "error": {
+    "title": "Something went wrong",
+    "description": "We couldn't load this page. Please try again.",
+    "retry": "Try again",
+    "goHome": "Back to front page",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The page you're looking for has moved, or never existed.",
+    "offline": "We can't load the news right now. Check your connection.",
+    "emptyCategory": "Nothing has been published in this section yet.",
+    "emptyTag": "No stories carry this tag yet."
+  },
+
+  "loading": {
+    "articles": "Loading stories",
+    "generic": "Loading"
+  }
+}

@@ -1,3 +1,7 @@
+import createNextIntlPlugin from 'next-intl/plugin';
+
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
 /**
  * Additional image hosts, supplied as a comma-separated list.
  * Example: NEXT_PUBLIC_IMAGE_HOSTS="cdn.dekhuntv.com,media.dekhuntv.com"
@@ -92,4 +96,4 @@ const nextConfig = {
   },
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);

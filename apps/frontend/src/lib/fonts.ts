@@ -68,6 +68,12 @@ export const latinSerif = Newsreader({
   weight: ['400', '500', '600', '700'],
   variable: '--font-serif',
   display: 'swap',
+  // Next.js has no fallback metrics for Newsreader, so leaving this on makes
+  // the build emit "Failed to find font override values" on every compile and
+  // silently applies no adjustment anyway. Turned off explicitly: this face is
+  // used for editorial body copy inside a fixed measure, where a swap costs a
+  // reflow of the paragraph rather than of the layout around it.
+  adjustFontFallback: false,
 });
 
 /**
