@@ -31,6 +31,13 @@ class ApiClient {
       localStorage.removeItem('dekhun_access_token');
       localStorage.removeItem('dekhun_refresh_token');
       localStorage.removeItem('dekhun_user');
+      // The edge guard in middleware.ts gates /admin on this cookie. Leaving it
+      // behind when the session dies means the guard keeps waving requests
+      // through to a shell that has no token, which bounces to sign-in again —
+      // a redirect loop that looks like the CMS is broken rather than logged
+      // out. logout() clears it too; this covers the failed-refresh path, which
+      // cannot go through logout().
+      document.cookie = 'dekhun_session=; Path=/; Max-Age=0; SameSite=Lax';
     }
   }
 
@@ -106,7 +113,12 @@ class ApiClient {
         // Refresh failed — redirect to login
         this.clearToken();
         if (typeof window !== 'undefined') {
-          window.location.href = '/admin/login';
+          // Carry the destination so an expired session returns the editor to
+          // the story they were on rather than dumping them at the dashboard.
+          const next = encodeURIComponent(
+            window.location.pathname + window.location.search,
+          );
+          window.location.href = `/admin/login?next=${next}`;
         }
       }
 

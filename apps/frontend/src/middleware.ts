@@ -35,9 +35,15 @@ export default function middleware(request: NextRequest) {
   // outside locale routing — prefixing it would mean /en/admin and /admin
   // being two routes to the same screen.
   if (pathname.startsWith('/admin')) {
-    // The sign-in page itself must stay reachable, or the gate locks everyone
-    // out including the people trying to get in.
-    if (pathname === '/admin/login' || pathname.startsWith('/admin/login/')) {
+    // Sign-in and account recovery must stay reachable, or the gate locks out
+    // exactly the people trying to get in. Password recovery in particular is
+    // only ever reached by someone who cannot authenticate — sending them to
+    // the sign-in page is sending them back to the thing that is not working.
+    if (
+      pathname === '/admin/login' ||
+      pathname.startsWith('/admin/login/') ||
+      pathname.startsWith('/admin/forgot-password')
+    ) {
       return NextResponse.next();
     }
 
