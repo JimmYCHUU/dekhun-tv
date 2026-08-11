@@ -52,9 +52,21 @@ export interface Article {
   titleBn: string;
   titleEn?: string;
   subHeadline?: string;
+  /** English standfirst — previously subHeadline was single-language, so the
+      English site showed a Bengali deck under an English headline. */
+  subHeadlineEn?: string;
   bodyBn?: Record<string, unknown>;
   bodyEn?: Record<string, unknown>;
   featuredImageUrl?: string;
+  featuredImageAltBn?: string;
+  featuredImageAltEn?: string;
+  featuredImageCaptionBn?: string;
+  featuredImageCaptionEn?: string;
+  featuredImageCredit?: string;
+  /** Video, for the broadcast side of the product. */
+  videoUrl?: string;
+  videoThumbnailUrl?: string;
+  videoDurationSec?: number;
   categoryId: string;
   authorId: string;
   status: ArticleStatus;
@@ -62,6 +74,8 @@ export interface Article {
   viewsCount: number;
   seoTitle?: string;
   seoDescription?: string;
+  seoTitleEn?: string;
+  seoDescriptionEn?: string;
   publishedAt?: string;
   scheduledAt?: string;
   createdAt: string;

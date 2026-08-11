@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="512" height="512">
+  <rect width="24" height="24" rx="5.6" fill="#D56001"/>
+  <!-- Screen and play form as one even-odd path: the play is cut clean out of
+       the screen, so the mark needs only two colours and survives on any ground. -->
+  <path fill-rule="evenodd" clip-rule="evenodd"
+        d="M6.6 5.6h10.8a2.4 2.4 0 0 1 2.4 2.4v8a2.4 2.4 0 0 1-2.4 2.4H6.6A2.4 2.4 0 0 1 4.2 16V8a2.4 2.4 0 0 1 2.4-2.4Zm4.02 3.63a.85.85 0 0 0-1.32.71v4.12a.85.85 0 0 0 1.32.71l3.24-2.06a.85.85 0 0 0 0-1.42l-3.24-2.06Z"
+        fill="#FCFBFA"/>
+</svg>
