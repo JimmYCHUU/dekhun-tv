@@ -289,13 +289,12 @@ export default async function CategoryPage({ params, searchParams }: PageProps) 
                     <ArticleCard
                       article={lead}
                       locale={locale}
-                      variant="overlay"
+                      variant="splash"
                       size="lg"
                       showDeck
                       // The one image above the fold on this page.
                       priority
                       imageSizes="(max-width: 1024px) 100vw, 66vw"
-                      className="h-full min-h-[22rem] lg:min-h-[28rem]"
                     />
                   </div>
 

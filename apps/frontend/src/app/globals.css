@@ -288,6 +288,51 @@
     color: rgb(var(--text-primary));
   }
 
+  /* ── Browser surfaces ────────────────────────────────────────────────
+     The parts we did not draw still carry the design. Left alone, the
+     scrollbar, caret and underline offset ship with defaults that belong to
+     no design system — and they are the cheapest tell that a page was
+     assembled rather than built. */
+
+  /* The caret in a Bengali text field is a hairline of brand, not black. */
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: rgb(var(--accent));
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--border-strong)) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 11px;
+    height: 11px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: rgb(var(--border-strong));
+    /* Inset via a transparent border so the thumb reads as a rule in a
+       gutter rather than a bar jammed against the edge. */
+    border: 3px solid rgb(var(--surface));
+    border-radius: 99px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: rgb(var(--text-muted));
+  }
+
+  /* Links in running text sit on the baseline grid, not on top of it. */
+  a {
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: from-font;
+  }
+
   hr {
     border-color: rgb(var(--border));
   }
@@ -490,6 +535,90 @@
 }
 
 @layer utilities {
+  /* ═══ THE RULE SYSTEM ═══════════════════════════════════════════════
+     A newspaper structures a page with rules and whitespace, not with boxes.
+     Cards are the lazy container: they wrap every story in identical chrome,
+     which flattens a front page into a grid of equal-weight tiles no matter
+     what the stories are worth.
+     Rules do the opposite. They separate without enclosing, they carry
+     hierarchy in their weight, and they let a lead story physically dominate
+     its neighbours. This is the page's structural voice — everything below is
+     one vocabulary, used at different strengths. */
+
+  /* A section opener. Heavier than an item rule so the eye reads it as a
+     chapter break, not a list separator. */
+  .rule-section {
+    border-top: 2px solid rgb(var(--text-primary));
+  }
+
+  /* Between items in a column. Hairline — it should be felt, not seen. */
+  .rule-item {
+    border-top: 1px solid rgb(var(--border));
+  }
+
+  /* The vertical column rule. The single most newspaper-like device there is,
+     and one almost no web layout uses. Applied to a grid child, it separates
+     columns without a container.
+
+     `:not(:first-child)` rather than a border on every child, so the leftmost
+     column has no orphan rule against the page margin. */
+  .rules-between > * + * {
+    border-top: 1px solid rgb(var(--border));
+    padding-top: 1.5rem;
+    margin-top: 1.5rem;
+  }
+
+  @media (min-width: 1024px) {
+    .lg\:rules-between-x > * + * {
+      border-top: 0;
+      margin-top: 0;
+      padding-top: 0;
+      border-left: 1px solid rgb(var(--border));
+      padding-left: 2.5rem;
+      margin-left: 0;
+    }
+  }
+
+  /* Break the container and run to the viewport edge. A front page needs at
+     least one moment that ignores the measure it otherwise obeys. */
+  .bleed {
+    width: 100vw;
+    margin-left: 50%;
+    translate: -50% 0;
+  }
+
+  /* ── Editorial detail ─────────────────────────────────────────────── */
+
+  /* The dateline: small, letterspaced, and set in the UI face against the
+     Bengali serif of the headlines. Used for section labels and timestamps —
+     metadata, deliberately never stacked above a headline as an eyebrow. */
+  .dateline {
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-variant-numeric: tabular-nums;
+    color: rgb(var(--text-muted));
+  }
+
+  /* Drop-shoulder headline link: the underline grows from the left on hover
+     rather than appearing all at once, so it reads as the reader's attention
+     travelling along the line. */
+  .headline-link {
+    background-image: linear-gradient(rgb(var(--accent)), rgb(var(--accent)));
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1px;
+    transition: background-size var(--dur-panel) var(--ease-out);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .headline-link {
+      background-size: 100% 1px;
+    }
+  }
+
   /* Keyboard-only escape hatch to the main content. With a sticky header and
      a ticker, reaching the article otherwise costs a dozen tab stops on every
      page. */

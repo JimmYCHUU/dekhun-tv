@@ -39,30 +39,36 @@ export default async function SiteHeader({ locale }: { locale: Locale }) {
 
   return (
     <HeaderChrome>
-      {/* ── Masthead ───────────────────────────────────────────────────── */}
-      <div className="border-b border-line">
-        <div className="mx-auto flex max-w-shell items-center gap-4 px-4 py-3 lg:px-6">
-          {/* The date anchors a news masthead in time. Hidden on small
-              screens, where the space belongs to the wordmark. */}
-          <p className="hidden flex-1 text-label-sm text-content-muted lg:block">
-            {today}
-          </p>
+      {/* ── Nameplate ──────────────────────────────────────────────────
+          A newspaper's nameplate is the loudest thing on page one, and it
+          sits between two rules with the dateline set small beneath it. The
+          version this replaces was a 28px logo floating in a toolbar, which
+          is app chrome, not a masthead — it gave the page no front. */}
+      <div className="border-b border-border-strong">
+        <div className="mx-auto max-w-shell px-5 lg:px-8">
+          <div className="flex items-center gap-4 py-3.5">
+            {/* Dateline left, controls right, nameplate centred between them:
+                the classic three-part masthead balance. Both flanks are
+                flex-1 so the nameplate stays optically centred regardless of
+                how wide either side runs. */}
+            <p className="dateline hidden flex-1 lg:block">{today}</p>
 
-          <Link
-            href="/"
-            className="mx-auto flex shrink-0 items-center rounded-sm"
-            aria-label={tNav('name')}
-          >
-            <Wordmark className="h-7 w-auto sm:h-8" />
-          </Link>
+            <Link
+              href="/"
+              className="mx-auto shrink-0 rounded-sm"
+              aria-label={tNav('name')}
+            >
+              <Wordmark className="h-8 w-auto sm:h-10" />
+            </Link>
 
-          <div className="flex flex-1 items-center justify-end gap-1">
-            <div className="hidden sm:block">
-              <SearchBar />
+            <div className="flex flex-1 items-center justify-end gap-1">
+              <div className="hidden sm:block">
+                <SearchBar />
+              </div>
+              <LanguageToggle />
+              <ThemeToggle />
+              <MobileNav categories={categories} locale={locale} />
             </div>
-            <LanguageToggle />
-            <ThemeToggle />
-            <MobileNav categories={categories} locale={locale} />
           </div>
         </div>
       </div>
@@ -72,7 +78,7 @@ export default async function SiteHeader({ locale }: { locale: Locale }) {
         aria-label={t('mainNavigation')}
         className="hidden border-b border-line md:block"
       >
-        <div className="mx-auto flex max-w-shell items-center gap-1 overflow-x-auto px-4 lg:px-6">
+        <div className="mx-auto flex max-w-shell items-center justify-center gap-0 overflow-x-auto px-5 lg:px-8">
           <NavLink href="/" label={t('home')} />
           {categories.map((category) => (
             <NavLink
@@ -104,10 +110,11 @@ function NavLink({ href, label }: { href: string; label: string }) {
     <Link
       href={href}
       className="
-        relative shrink-0 whitespace-nowrap px-3 py-2.5
-        text-body-sm font-medium text-content-secondary
+        relative shrink-0 whitespace-nowrap px-4 py-3
+        font-sans text-[0.8125rem] font-semibold uppercase tracking-[0.09em]
+        text-content-secondary
         transition-colors duration-fast ease-out
-        after:absolute after:inset-x-3 after:bottom-0 after:h-0.5
+        after:absolute after:inset-x-4 after:bottom-0 after:h-[2px]
         after:origin-left after:scale-x-0 after:bg-accent
         after:transition-transform after:duration-menu after:ease-out
         hover:text-content

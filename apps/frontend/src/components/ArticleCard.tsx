@@ -1,4 +1,3 @@
-import { getTranslations } from 'next-intl/server';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
 import RelativeTime from '@/components/RelativeTime';
@@ -6,75 +5,93 @@ import type { Article } from '@/lib/types';
 import type { Locale } from '@/i18n/routing';
 
 /**
- * The single article card.
+ * A story on a front page.
  *
- * Card markup was previously duplicated six times across the site — the hero's
- * secondary tiles, four separate treatments inside CategoryPageClient, the tag
- * page and the search results — each with its own hover scale, duration and
- * shadow. Two divergent "most read" designs existed as well. Everything now
- * routes through here.
+ * Deliberately NOT a card. Cards wrap every story in identical chrome, which
+ * flattens a front page into a grid of equal-weight tiles regardless of what
+ * the stories are actually worth — the single thing that makes a news site
+ * read as assembled rather than edited. There is no border, no background, no
+ * shadow and no radius on the container here. Separation comes from the rule
+ * system and from whitespace; hierarchy comes from type size and image scale.
  *
- * A **server component**. The old card was `'use client'` for one reason: it
- * called `useLanguage()` to pick a title. With the locale resolved on the
- * server, the entire article grid stops shipping as client JavaScript.
- *
- * Motion follows the Emil framework: a card is seen dozens of times per
- * session, so it gets restrained feedback — a short lift and a slow image
- * scale — never a decorative flourish. Hover is gated behind a real pointer,
- * because on touch `:hover` latches after a tap and leaves the image stuck at
- * its zoomed size.
+ * The section label lives in the dateline WITH the timestamp, never stacked
+ * above the headline. A label above every headline is an eyebrow — decorative
+ * metadata competing with the thing it labels — and on a page of twelve
+ * stories it produces twelve small orange words shouting in unison. In print
+ * the section is established by the page, not repeated per item.
  */
 
 export type CardVariant =
-  /** Photo above, headline below. The workhorse for grids. */
+  /** The lead. Image over a full-width headline. */
+  | 'splash'
+  /** Photo above headline. The workhorse. */
   | 'stacked'
-  /** Thumbnail beside the headline. For dense lists and rails. */
+  /** Headline first, small thumbnail beside it. For rails and dense lists. */
   | 'inline'
-  /** Photo fills the tile, headline sits over a scrim. For features. */
-  | 'overlay';
+  /** Type only. Used where a rule and a headline carry the whole item. */
+  | 'text';
 
-export type CardSize = 'sm' | 'md' | 'lg';
+export type CardSize = 'sm' | 'md' | 'lg' | 'xl';
 
-const HEADLINE_SIZE: Record<CardSize, string> = {
-  sm: 'text-head-xs',
-  md: 'text-head-sm',
-  lg: 'text-head-md md:text-head-lg',
+/**
+ * Scale dissonance is the point. A front page whose headlines step evenly
+ * from 24px to 20px to 18px reads as a list; one that jumps from 60px to 17px
+ * reads as an edited page with a lead story. The gaps here are deliberate.
+ */
+const HEADLINE: Record<CardSize, string> = {
+  sm: 'text-[0.9375rem] leading-[1.35]',
+  md: 'text-[1.1875rem] leading-[1.3] sm:text-[1.3125rem]',
+  lg: 'text-[1.625rem] leading-[1.2] sm:text-[2rem]',
+  xl: 'text-[2.25rem] leading-[1.06] sm:text-[3.25rem] lg:text-[3.75rem]',
 };
 
-const THUMB_SIZE: Record<CardSize, string> = {
-  sm: 'w-20 h-16',
-  md: 'w-28 h-20',
-  lg: 'w-36 h-24',
+/** Tighter tracking as type grows — optical compensation, not decoration. */
+const TRACKING: Record<CardSize, string> = {
+  sm: 'tracking-[-0.005em]',
+  md: 'tracking-[-0.012em]',
+  lg: 'tracking-[-0.022em]',
+  xl: 'tracking-[-0.032em]',
 };
 
-interface ArticleCardProps {
+interface Props {
   article: Article;
   locale: Locale;
   variant?: CardVariant;
   size?: CardSize;
-  /** Marks the LCP image. Set on the first card above the fold, nowhere else. */
   priority?: boolean;
-  /** Show the standfirst. Off in dense contexts where it only adds noise. */
   showDeck?: boolean;
   className?: string;
-  /** Responsive `sizes` hint; wrong values here silently cost bandwidth. */
   imageSizes?: string;
+  /** Rank numeral for most-read. Set as a graphic element, not a list marker. */
+  rank?: number;
 }
 
-/** Title in the reader's language, falling back rather than rendering blank. */
 function headline(article: Article, locale: Locale): string {
-  if (locale === 'en' && article.titleEn) return article.titleEn;
-  return article.titleBn;
+  return locale === 'en' && article.titleEn ? article.titleEn : article.titleBn;
 }
 
-function categoryName(article: Article, locale: Locale): string {
+function deck(article: Article, locale: Locale): string | undefined {
+  return locale === 'en' && article.subHeadlineEn
+    ? article.subHeadlineEn
+    : article.subHeadline;
+}
+
+function sectionName(article: Article, locale: Locale): string {
   if (!article.category) return '';
   return locale === 'en'
     ? (article.category.nameEn ?? article.category.nameBn)
     : article.category.nameBn;
 }
 
-export default async function ArticleCard({
+function altText(article: Article, locale: Locale): string {
+  const alt =
+    locale === 'en' ? article.featuredImageAltEn : article.featuredImageAltBn;
+  // Empty alt, not the headline: the headline is already the link's
+  // accessible name, so repeating it makes a screen reader say it twice.
+  return alt ?? '';
+}
+
+export default function ArticleCard({
   article,
   locale,
   variant = 'stacked',
@@ -83,225 +100,190 @@ export default async function ArticleCard({
   showDeck = false,
   className = '',
   imageSizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw',
-}: ArticleCardProps) {
-  const t = await getTranslations('article');
+  rank,
+}: Props) {
   const title = headline(article, locale);
   const href = `/${article.category?.slug ?? 'news'}/${article.slug}`;
-  const hasImage = Boolean(article.featuredImageUrl);
+  const image = article.featuredImageUrl;
   const isVideo = Boolean(article.videoUrl);
 
-  /* ── Overlay ──────────────────────────────────────────────────────────
-     Photo-led. Used where the image is the story. */
-  if (variant === 'overlay') {
+  const Meta = (
+    <span className="dateline flex items-center gap-2">
+      {article.isBreaking && (
+        <span className="inline-flex items-center gap-1 text-live">
+          <span
+            className="size-[5px] rounded-full bg-live motion-safe:animate-live-pulse"
+            aria-hidden="true"
+          />
+          LIVE
+        </span>
+      )}
+      {isVideo && <span className="text-content-accent">VIDEO</span>}
+      {sectionName(article, locale) && (
+        <span className="truncate">{sectionName(article, locale)}</span>
+      )}
+      <span aria-hidden="true" className="text-border-strong">
+        /
+      </span>
+      <RelativeTime date={article.publishedAt ?? article.createdAt} />
+    </span>
+  );
+
+  /* ── Splash ────────────────────────────────────────────────────────
+     The lead. Image sits above a headline that runs the full measure, the
+     way a front page sets its top story — not text overlaid on a photo,
+     which buries the headline in whatever the photograph happens to be. */
+  if (variant === 'splash') {
     return (
-      <article className={`group relative ${className}`}>
-        <Link
-          href={href}
-          className="block relative overflow-hidden rounded-lg bg-surface-inverse h-full"
-        >
-          {hasImage ? (
-            <Image
-              src={article.featuredImageUrl!}
-              alt=""
-              fill
-              sizes={imageSizes}
-              priority={priority}
-              className="object-cover transition-transform duration-[600ms] ease-out motion-safe:group-hover:scale-[1.03]"
-            />
-          ) : (
-            // A missing image must not collapse the tile; a flat brand wash
-            // reads as intentional where an empty box reads as broken.
-            <div className="absolute inset-0 bg-gradient-to-br from-brand-800 to-surface-inverse grain" />
+      <article className={`group ${className}`}>
+        <Link href={href} className="block">
+          {image && (
+            <div className="relative mb-5 aspect-[16/9] overflow-hidden bg-surface-sunken sm:aspect-[2/1]">
+              <Image
+                src={image}
+                alt={altText(article, locale)}
+                fill
+                sizes="100vw"
+                priority={priority}
+                className="object-cover transition-transform duration-[900ms] ease-out motion-safe:group-hover:scale-[1.02]"
+              />
+              {isVideo && <PlayMark large />}
+            </div>
           )}
 
-          <div className="absolute inset-0 scrim-editorial" />
+          <h2
+            className={`font-bn-display font-bold text-content text-balance ${HEADLINE.xl} ${TRACKING.xl}`}
+          >
+            <span className="headline-link">{title}</span>
+          </h2>
 
-          <div className="relative flex h-full flex-col justify-end gap-2 p-5 sm:p-6">
-            <CardKicker
-              category={categoryName(article, locale)}
-              breaking={article.isBreaking}
-              video={isVideo}
-              watchLabel={t('watch')}
-              inverse
-            />
-            <h3
-              className={`${HEADLINE_SIZE[size]} font-bn-display font-bold text-white text-balance [text-shadow:0_1px_12px_rgb(0_0_0/0.35)]`}
-            >
-              {title}
-            </h3>
-            {showDeck && article.subHeadline && (
-              <p className="text-body-sm text-white/75 line-clamp-2 max-w-prose">
-                {article.subHeadline}
-              </p>
-            )}
-            <RelativeTime
-              date={article.publishedAt ?? article.createdAt}
-              className="text-label-sm text-white/60"
-            />
-          </div>
+          {showDeck && deck(article, locale) && (
+            <p className="mt-4 max-w-[46ch] text-[1.0625rem] leading-relaxed text-content-secondary">
+              {deck(article, locale)}
+            </p>
+          )}
+
+          <div className="mt-4">{Meta}</div>
         </Link>
       </article>
     );
   }
 
-  /* ── Inline ───────────────────────────────────────────────────────────
-     Thumbnail beside the headline. Text first in the DOM so a screen reader
-     reaches the headline before the decorative image. */
+  /* ── Inline ────────────────────────────────────────────────────────
+     Headline first in the DOM and on the page; the thumbnail is support.
+     A rank numeral, when present, is set large and in the accent as a
+     graphic element — the numeral IS the ornament, so nothing else needs to
+     be added to a most-read list. */
   if (variant === 'inline') {
     return (
       <article className={`group ${className}`}>
-        <Link href={href} className="flex items-start gap-3.5">
-          <div className="min-w-0 flex-1">
-            <CardKicker
-              category={categoryName(article, locale)}
-              breaking={article.isBreaking}
-              video={isVideo}
-              watchLabel={t('watch')}
-            />
-            <h3
-              className={`mt-1 ${HEADLINE_SIZE[size]} font-bn-display font-semibold text-content leading-snug line-clamp-3 transition-colors duration-fast ease-out motion-safe:group-hover:text-content-accent`}
+        <Link href={href} className="flex items-start gap-4">
+          {typeof rank === 'number' && (
+            <span
+              aria-hidden="true"
+              className="mt-0.5 w-7 shrink-0 font-sans text-[1.75rem] font-extrabold leading-none tracking-[-0.04em] text-accent/35 tabular-nums"
             >
-              {title}
-            </h3>
-            <RelativeTime
-              date={article.publishedAt ?? article.createdAt}
-              className="mt-1.5 block text-label-sm text-content-muted"
-            />
-          </div>
+              {rank}
+            </span>
+          )}
 
-          {hasImage && (
-            <div
-              className={`relative shrink-0 overflow-hidden rounded-sm bg-surface-sunken ${THUMB_SIZE[size]}`}
-            >
+          <span className="min-w-0 flex-1">
+            <h3 className={`font-bn-display font-semibold text-content ${HEADLINE[size]} ${TRACKING[size]}`}>
+              <span className="headline-link">{title}</span>
+            </h3>
+            <span className="mt-2 block">{Meta}</span>
+          </span>
+
+          {image && !rank && (
+            <span className="relative block size-[68px] shrink-0 overflow-hidden bg-surface-sunken sm:size-[84px]">
               <Image
-                src={article.featuredImageUrl!}
-                alt=""
+                src={image}
+                alt={altText(article, locale)}
                 fill
-                sizes="144px"
-                className="object-cover transition-transform duration-panel ease-out motion-safe:group-hover:scale-[1.04]"
+                sizes="84px"
+                className="object-cover transition-transform duration-panel ease-out motion-safe:group-hover:scale-[1.05]"
               />
-              {isVideo && <VideoBadge compact />}
-            </div>
+            </span>
           )}
         </Link>
       </article>
     );
   }
 
-  /* ── Stacked ──────────────────────────────────────────────────────────
-     The default. */
+  /* ── Text ──────────────────────────────────────────────────────────
+     No image at all. A run of these under a section rule is what gives a
+     front page its quiet passages — the contrast that makes the splash read
+     as loud. */
+  if (variant === 'text') {
+    return (
+      <article className={`group ${className}`}>
+        <Link href={href} className="block">
+          <h3 className={`font-bn-display font-semibold text-content ${HEADLINE[size]} ${TRACKING[size]}`}>
+            <span className="headline-link">{title}</span>
+          </h3>
+          {showDeck && deck(article, locale) && (
+            <p className="mt-2 text-body-sm leading-relaxed text-content-secondary">
+              {deck(article, locale)}
+            </p>
+          )}
+          <span className="mt-2 block">{Meta}</span>
+        </Link>
+      </article>
+    );
+  }
+
+  /* ── Stacked ───────────────────────────────────────────────────────── */
   return (
     <article className={`group ${className}`}>
-      <Link href={href} className="flex h-full flex-col">
-        {hasImage && (
-          <div className="relative mb-3 aspect-[16/10] overflow-hidden rounded-md bg-surface-sunken">
+      <Link href={href} className="block">
+        {image && (
+          <div className="relative mb-3.5 aspect-[3/2] overflow-hidden bg-surface-sunken">
             <Image
-              src={article.featuredImageUrl!}
-              alt=""
+              src={image}
+              alt={altText(article, locale)}
               fill
               sizes={imageSizes}
               priority={priority}
-              className="object-cover transition-transform duration-[600ms] ease-out motion-safe:group-hover:scale-[1.03]"
+              className="object-cover transition-transform duration-[900ms] ease-out motion-safe:group-hover:scale-[1.03]"
             />
-            {isVideo && <VideoBadge />}
+            {isVideo && <PlayMark />}
           </div>
         )}
 
-        <CardKicker
-          category={categoryName(article, locale)}
-          breaking={article.isBreaking}
-          video={isVideo && !hasImage}
-          watchLabel={t('watch')}
-        />
-
-        <h3
-          className={`mt-1.5 ${HEADLINE_SIZE[size]} font-bn-display font-bold text-content text-balance transition-colors duration-fast ease-out motion-safe:group-hover:text-content-accent`}
-        >
-          {title}
+        <h3 className={`font-bn-display font-bold text-content text-balance ${HEADLINE[size]} ${TRACKING[size]}`}>
+          <span className="headline-link">{title}</span>
         </h3>
 
-        {showDeck && article.subHeadline && (
-          <p className="mt-2 text-body-sm text-content-secondary line-clamp-2">
-            {article.subHeadline}
+        {showDeck && deck(article, locale) && (
+          <p className="mt-2.5 text-body-sm leading-relaxed text-content-secondary">
+            {deck(article, locale)}
           </p>
         )}
 
-        <div className="mt-auto pt-2.5 flex items-center gap-2 text-label-sm text-content-muted">
-          {article.author?.name && (
-            <>
-              <span className="truncate">{article.author.name}</span>
-              <span aria-hidden="true">·</span>
-            </>
-          )}
-          <RelativeTime date={article.publishedAt ?? article.createdAt} />
-        </div>
+        <div className="mt-3">{Meta}</div>
       </Link>
     </article>
   );
 }
 
 /**
- * The line above a headline: section, plus a live marker when the story is
- * breaking.
- *
- * The old breaking indicator was a bare red dot with no text, so it conveyed
- * nothing to a screen reader and nothing to anyone who did not already know
- * the convention.
+ * Play affordance. A drawn triangle in a square, not a rounded pill — the
+ * geometry matches the mark, and a circle here would read as a borrowed
+ * YouTube button.
  */
-function CardKicker({
-  category,
-  breaking,
-  video,
-  watchLabel,
-  inverse = false,
-}: {
-  category: string;
-  breaking?: boolean;
-  video?: boolean;
-  watchLabel: string;
-  inverse?: boolean;
-}) {
-  if (!category && !breaking && !video) return null;
-
-  return (
-    <div className="flex items-center gap-2">
-      {breaking && (
-        <span className="inline-flex items-center gap-1.5 text-label-xs font-bold uppercase text-live">
-          <span
-            className="size-1.5 rounded-full bg-live motion-safe:animate-live-pulse"
-            aria-hidden="true"
-          />
-          LIVE
-        </span>
-      )}
-      {video && (
-        <span className="text-label-xs font-bold uppercase text-content-accent">
-          {watchLabel}
-        </span>
-      )}
-      {category && (
-        <span
-          className={`text-label-xs font-semibold uppercase truncate ${
-            inverse ? 'text-white/70' : 'text-content-secondary'
-          }`}
-        >
-          {category}
-        </span>
-      )}
-    </div>
-  );
-}
-
-/** Play affordance over a video thumbnail. */
-function VideoBadge({ compact = false }: { compact?: boolean }) {
+function PlayMark({ large = false }: { large?: boolean }) {
   return (
     <span
-      className={`absolute grid place-items-center rounded-full bg-surface-inverse/70 text-white backdrop-blur-sm ${
-        compact ? 'inset-0 m-auto size-7' : 'bottom-3 left-3 size-10'
-      }`}
       aria-hidden="true"
+      className={`absolute bottom-0 left-0 grid place-items-center bg-accent text-accent-contrast ${
+        large ? 'size-14' : 'size-10'
+      }`}
     >
-      <svg viewBox="0 0 24 24" fill="currentColor" className="size-4 translate-x-px">
+      <svg
+        viewBox="0 0 24 24"
+        fill="currentColor"
+        className={large ? 'size-6 translate-x-px' : 'size-4 translate-x-px'}
+      >
         <path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14Z" />
       </svg>
     </span>
