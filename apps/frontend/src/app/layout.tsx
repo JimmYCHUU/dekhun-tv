@@ -1,52 +1,9 @@
-import type { Metadata } from "next";
-import {
-  Noto_Serif_Bengali,
-  Noto_Sans_Bengali,
-  Merriweather,
-  Playfair_Display,
-  DM_Sans,
-} from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import PushNotificationPrompt from "@/components/PushNotificationPrompt";
+import ThemeScript from "@/components/ThemeScript";
 import { LanguageProvider } from "@/lib/language-context";
-
-/* ── Bengali fonts ────────────────────────────────────── */
-const notoSerifBn = Noto_Serif_Bengali({
-  subsets: ["bengali"],
-  weight: ["700"],
-  variable: "--font-bn-serif",
-  display: "swap",
-});
-
-const notoSansBn = Noto_Sans_Bengali({
-  subsets: ["bengali"],
-  weight: ["400", "500", "600"],
-  variable: "--font-bn-sans",
-  display: "swap",
-});
-
-/* ── English fonts ────────────────────────────────────── */
-const merriweather = Merriweather({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  variable: "--font-en-serif",
-  display: "swap",
-});
-
-const playfairDisplay = Playfair_Display({
-  subsets: ["latin"],
-  weight: ["700", "800"],
-  variable: "--font-en-display",
-  display: "swap",
-});
-
-/* ── UI font ──────────────────────────────────────────── */
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-ui",
-  display: "swap",
-});
+import { fontVariables } from "@/lib/fonts";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
@@ -127,16 +84,37 @@ export const metadata: Metadata = {
   },
 };
 
+/**
+ * Declared separately from `metadata` per the App Router API.
+ * `themeColor` responds to the theme so mobile browser chrome matches the page
+ * instead of staying stubbornly light behind a dark interface.
+ */
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FCFBFA" },
+    { media: "(prefers-color-scheme: dark)", color: "#100E0B" },
+  ],
+};
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="bn">
-      <body
-        className={`${notoSerifBn.variable} ${notoSansBn.variable} ${merriweather.variable} ${playfairDisplay.variable} ${dmSans.variable} font-bn-sans antialiased bg-paper text-ink`}
-      >
+    // `suppressHydrationWarning` because ThemeScript stamps data-theme on this
+    // element before React hydrates; the mismatch is intentional and is the
+    // whole point of running that script early.
+    <html lang="bn" suppressHydrationWarning>
+      <head>
+        <ThemeScript />
+      </head>
+      <body className={`${fontVariables} font-bn-sans antialiased`}>
+        <a href="#main" className="skip-link">
+          মূল বিষয়বস্তুতে যান
+        </a>
         <LanguageProvider>
           {children}
           <PushNotificationPrompt />
