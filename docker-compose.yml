@@ -11,6 +11,8 @@ services:
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:4000/api
       - INTERNAL_API_URL=http://backend:4000/api
+      - NEXT_PUBLIC_SITE_URL=http://localhost:3000
+      - TZ=Asia/Dhaka
       - WATCHPACK_POLLING=true
     depends_on:
       - backend
@@ -30,8 +32,16 @@ services:
       - DATABASE_URL=postgresql://dekhun:secret@postgres:5432/dekhuntv?schema=public
       - REDIS_URL=redis://redis:6379
       - MEILI_URL=http://meilisearch:7700
-      - JWT_SECRET=changeme_in_prod
+      # Long enough to satisfy the boot-time env validation (min 32 chars).
+      # Development-only value — production supplies its own and the schema
+      # explicitly rejects this placeholder when NODE_ENV=production.
+      - JWT_SECRET=dev-only-secret-not-for-production-use-32+
       - FRONTEND_URL=http://localhost:3000
+      # Baked into stored media URLs, so it must match how the browser reaches
+      # the API — not the internal service name.
+      - BACKEND_PUBLIC_URL=http://localhost:4000
+      - MEILI_MASTER_KEY=
+      - TZ=Asia/Dhaka
       - PORT=4000
       - NODE_ENV=development
     depends_on:
@@ -76,7 +86,7 @@ services:
 
   # ── MeiliSearch (Full-text search) ──
   meilisearch:
-    image: getmeili/meilisearch:latest
+    image: getmeili/meilisearch:v1.11
     ports:
       - "7700:7700"
     environment:

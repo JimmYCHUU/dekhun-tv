@@ -1,0 +1,27 @@
+# Keep the build context small.
+#
+# Without this, Docker ships the entire working tree to the daemon before the
+# build even starts — measured at 450MB+ and climbing on this repo, almost all
+# of it node_modules that the image reinstalls anyway. It made every build feel
+# broken rather than slow.
+node_modules
+.next
+dist
+coverage
+.turbo
+
+# Never bake secrets into an image layer.
+.env
+.env.*
+!.env.example
+
+# Local noise
+*.log
+*.tsbuildinfo
+.DS_Store
+.vscode
+.idea
+
+# Test and CI artefacts the runtime does not need
+playwright-report
+test-results
