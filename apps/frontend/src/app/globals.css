@@ -2,49 +2,80 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ═══════════════════════════════════════════════════════════════════════
-   DEKHUN TV — DESIGN TOKENS
-   ═══════════════════════════════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════════════════════
+   DEKHUN TV — STUDIO / PAPER
+   ═══════════════════════════════════════════════════════════════════════════
 
-   Direction: modern broadcast. Sharp geometry, a decisive accent, and the
-   restless energy of a rolling news channel — closer to Bloomberg or Al
-   Jazeera than to a regional portal.
+   Dekhun TV is a television channel that publishes, not a website that happens
+   to embed video. The system has two grounds and one grid.
 
-   Every colour is declared as space-separated RGB channels so Tailwind can
-   apply opacity: `rgb(var(--surface) / 0.5)`. Never write a raw hex in a
-   component; the admin previously hardcoded #1A1108 and #D56001 throughout,
-   which is precisely why it could not be themed.
+   PAPER is where you read. Warm newsprint, near-black ink, hairline rules,
+   generous air. It behaves like a broadsheet and it flips with the theme.
 
-   Light is the default. Dark redefines only the semantic layer, never the
-   ramps, so the two themes cannot drift apart.
-   ═══════════════════════════════════════════════════════════════════════ */
+   STUDIO is where the channel speaks. Near-black, invariant, tally red. It is
+   used only for live and video surfaces — the on-air bar, the player, the
+   schedule — and it bleeds to the viewport edge, so the page gains a
+   horizontal band rhythm like breaks in a broadcast.
+
+   The important property: STUDIO does NOT flip with the theme. A control room
+   is dark at noon. Any component dropped inside `.studio` re-reads the same
+   semantic tokens and renders correctly with no changes of its own — which is
+   what makes two grounds affordable instead of a second component library.
+
+   Colour rules:
+     · Every colour is space-separated RGB channels, so Tailwind's
+       `<alpha-value>` works: `bg-surface/85`.
+     · Components reference ONLY the semantic layer, never a ramp step and
+       never a hex.
+     · Brand orange (#D56001) is the accent. Tally red (#E5342A) means the
+       channel is live, and means nothing else. They are never interchangeable —
+       that is the whole reason LIVE has its own colour.
+   ═══════════════════════════════════════════════════════════════════════════ */
 
 @layer base {
   :root {
-    /* ── Ramps ──────────────────────────────────────────────────────────
-       Neutrals carry a deliberate warm tint (a touch of the brand hue) so
-       greys sit with the orange instead of fighting it. Mixing warm and cool
-       greys is one of the fastest ways to make an interface look assembled
-       rather than designed. */
+    /* ── PAPER ramp ───────────────────────────────────────────────────────
+       Warm-tinted neutrals carrying a trace of the brand hue, so greys sit
+       with the orange instead of fighting it. Mixing warm and cool greys is
+       one of the fastest ways to make an interface look assembled. */
     --n-0: 255 255 255;
-    --n-25: 252 251 250;
-    --n-50: 248 246 244;
-    --n-100: 241 238 234;
-    --n-150: 232 227 221;
-    --n-200: 220 214 206;
-    --n-300: 190 182 171;
-    --n-400: 154 145 133;
-    --n-500: 121 112 100;
-    --n-600: 92 84 74;
-    --n-700: 68 61 53;
-    --n-800: 44 39 33;
-    --n-850: 33 29 24;
-    --n-900: 24 21 17;
-    --n-950: 16 14 11;
+    --n-25: 250 247 241; /* the paper ground — #FAF7F1 */
+    --n-50: 245 241 233;
+    --n-100: 237 231 220;
+    --n-150: 227 219 205;
+    --n-200: 213 203 187;
+    --n-300: 182 170 152;
+    --n-400: 144 132 115;
+    --n-500: 113 102 88;
+    --n-600: 87 78 66;
+    --n-700: 64 57 48;
+    --n-800: 41 36 30;
+    --n-850: 30 27 22;
+    --n-900: 20 17 13; /* the ink — #14110D */
+    --n-950: 13 11 8;
 
-    /* Brand orange. `--brand-600` is the lightest step that clears 4.5:1 on
-       paper, so small text uses that rather than the pure brand colour —
-       #D56001 measures 3.82:1 and was being used at 11px throughout. */
+    /* ── STUDIO ramp ──────────────────────────────────────────────────────
+       Cooler and darker than the paper ramp's dark end. Deliberately not the
+       same neutrals: a control room is not "paper at night", it is a
+       different material, and the slight blue cast is what separates them
+       when a studio panel sits inside a dark-theme page. */
+    --s-950: 8 8 10; /* studio ground — #08080A */
+    --s-900: 15 15 18;
+    --s-850: 22 22 26;
+    --s-800: 31 31 36;
+    --s-700: 48 48 55;
+    --s-600: 74 74 82;
+    --s-500: 106 106 115;
+    --s-400: 140 140 149; /* muted floor: 5.9:1 on --s-950 */
+    --s-300: 172 172 180;
+    --s-200: 203 203 209;
+    --s-100: 228 228 232;
+    --s-50: 243 242 240;
+
+    /* ── Brand ────────────────────────────────────────────────────────────
+       #D56001 measures 3.82:1 on paper, so it is not a text colour at small
+       sizes. `--brand-600` is the lightest step that clears 4.5:1 and is what
+       `--text-accent` resolves to in light. */
     --brand-50: 254 243 232;
     --brand-100: 253 232 208;
     --brand-200: 250 205 158;
@@ -56,12 +87,14 @@
     --brand-800: 88 40 2;
     --brand-900: 62 29 4;
 
-    /* Live/breaking. Deliberately distinct from the brand so "breaking" reads
-       as urgency rather than as decoration. */
-    --live-400: 248 113 113;
-    --live-500: 225 45 45;
-    --live-600: 190 26 26;
-    --live-700: 153 22 22;
+    /* ── Tally ────────────────────────────────────────────────────────────
+       The lamp on a studio camera that tells the presenter which one is live.
+       Reserved for exactly that meaning on this site. */
+    --tally-300: 250 165 158;
+    --tally-400: 242 106 96;
+    --tally-500: 229 52 42; /* #E5342A */
+    --tally-600: 193 34 26;
+    --tally-700: 154 27 21;
 
     /* Signal colours for the CMS. */
     --ok-500: 22 143 92;
@@ -69,17 +102,17 @@
     --warn-500: 202 138 4;
     --warn-600: 161 108 4;
 
-    /* ── Semantic layer ─────────────────────────────────────────────────
+    /* ── Semantic layer — PAPER, light ────────────────────────────────────
        Components reference ONLY these. */
-    --surface: var(--n-25); /* page ground */
-    --surface-raised: var(--n-0); /* cards, menus */
-    --surface-sunken: var(--n-50); /* wells, inputs */
-    --surface-inverse: var(--n-900); /* footer, hero scrims */
+    --surface: var(--n-25);
+    --surface-raised: var(--n-0);
+    --surface-sunken: var(--n-50);
+    --surface-inverse: var(--n-900);
     --surface-accent: var(--brand-50);
 
     --text-primary: var(--n-900);
     --text-secondary: var(--n-600);
-    --text-muted: var(--n-500); /* floor for body text: 4.6:1 on surface */
+    --text-muted: var(--n-500);
     --text-inverse: var(--n-0);
     --text-accent: var(--brand-600);
 
@@ -89,16 +122,16 @@
 
     --accent: var(--brand-500);
     --accent-hover: var(--brand-600);
-    --accent-contrast: var(--n-0); /* text on an accent fill */
+    --accent-contrast: var(--n-0);
 
-    --live: var(--live-500);
+    --live: var(--tally-500);
     --live-contrast: var(--n-0);
 
     --focus: var(--brand-500);
 
-    /* Shadows are tinted with the neutral hue rather than pure black.
-       Untinted black shadows over a warm ground read as grey haze. */
-    --shadow-color: 44 39 33;
+    /* Shadows tinted with the neutral hue. Untinted black over a warm ground
+       reads as grey haze. */
+    --shadow-color: 41 36 30;
     --shadow-sm: 0 1px 2px 0 rgb(var(--shadow-color) / 0.06);
     --shadow-md:
       0 2px 4px -1px rgb(var(--shadow-color) / 0.07),
@@ -110,49 +143,69 @@
       0 8px 16px -4px rgb(var(--shadow-color) / 0.1),
       0 24px 48px -8px rgb(var(--shadow-color) / 0.14);
 
-    /* ── Motion ─────────────────────────────────────────────────────────
+    /* ── Motion ───────────────────────────────────────────────────────────
        Custom curves, because the CSS built-ins are too weak to read as
        intentional. `ease-in` is deliberately absent: it delays the initial
-       movement, which is the exact moment the user is watching, so it feels
-       sluggish at any duration. */
+       movement, which is the exact moment the reader is watching. */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
     --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
     --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-    /* Durations, matched to how often a user sees each thing. Anything above
-       300ms on an everyday control starts to feel like waiting. */
     --dur-press: 130ms;
     --dur-fast: 160ms;
     --dur-menu: 200ms;
     --dur-panel: 280ms;
     --dur-drawer: 380ms;
 
-    /* ── Structure ──────────────────────────────────────────────────────
-       A tight radius scale: containers rounder than the things inside them,
-       and hard edges where the broadcast language wants a sharp corner. */
-    --radius-xs: 3px;
-    --radius-sm: 5px;
-    --radius-md: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 18px;
+    /* ── Structure ────────────────────────────────────────────────────────
+       Broadcast furniture has hard corners. The radius scale exists for the
+       few places that genuinely need softening — avatars, the search field,
+       an uploaded thumbnail — and stops well short of the pill-shaped
+       everything that reads as a template. */
+    --radius-xs: 2px;
+    --radius-sm: 4px;
+    --radius-md: 7px;
+    --radius-lg: 11px;
+    --radius-xl: 16px;
 
-    /* Optical rhythm for editorial text. */
-    --measure: 68ch;
+    /* ── The grid ─────────────────────────────────────────────────────────
+       There is no 1312px centred column any more. The page runs to the
+       viewport with a fluid gutter, and reading comfort is enforced per
+       column by `--measure` rather than by starving the whole layout of
+       width. `--shell-max` only stops the lattice from becoming absurd on a
+       32-inch display; at 1920 it is not reached, so the page is full-bleed
+       in every real browsing context. */
+    --gutter: clamp(1.125rem, 3.2vw, 4.5rem);
+    --shell-max: 120rem;
+    --measure: 66ch;
 
-    /* The display role is filled by the UI grotesque at large sizes rather
-       than by a separate family; this alias lets components say "display"
-       without naming a typeface. */
-    --font-display: var(--font-sans);
+    /* Hairline width. A physical 1px rule disappears on a 3× display; this
+       keeps the rule optically constant across densities. */
+    --hairline: 1px;
 
     color-scheme: light;
   }
 
-  /* Dark theme. Only the semantic layer moves.
+  @media (min-resolution: 2dppx) {
+    :root {
+      --hairline: 0.5px;
+    }
+  }
+
+  /* ── PAPER, dark ──────────────────────────────────────────────────────
+     Declared exactly once.
+
+     Previously the dark palette existed twice — under `[data-theme='dark']`
+     and again inside a `prefers-color-scheme` block — so every token edit had
+     to be made in two places or the themes silently drifted. The fix is at the
+     other end: `ThemeScript` now always stamps `data-theme`, resolving the OS
+     preference itself before paint, so CSS never needs to ask. One block, one
+     source of truth.
 
      `--surface` is a warm near-black rather than #000: pure black against a
-     bright image produces a harsh edge, and on OLED it smears during scroll.
-     Cards sit *lighter* than the page, matching how elevation reads in the
-     physical world. */
+     bright photograph produces a harsh edge and smears during scroll on OLED.
+     Raised surfaces sit *lighter* than the page, matching how elevation reads
+     in the physical world. */
   :root[data-theme='dark'] {
     --surface: var(--n-950);
     --surface-raised: var(--n-900);
@@ -164,11 +217,11 @@
     --text-secondary: var(--n-300);
     --text-muted: var(--n-400);
     --text-inverse: var(--n-950);
-    /* The 600 step is far too dark to read on a dark ground — the accent has
-       to move *up* the ramp, not down. */
+    /* The accent has to move *up* the ramp on a dark ground, not down — the
+       600 step is unreadable there. */
     --text-accent: var(--brand-300);
 
-    --border: 42 37 31;
+    --border: 44 39 32;
     --border-strong: var(--n-700);
     --border-accent: var(--brand-400);
 
@@ -176,13 +229,13 @@
     --accent-hover: var(--brand-300);
     --accent-contrast: var(--n-950);
 
-    --live: var(--live-400);
+    --live: var(--tally-400);
     --live-contrast: var(--n-950);
 
     --focus: var(--brand-300);
 
-    /* Shadow alone cannot express elevation on a dark ground; borders do more
-       of that work, so the shadows deepen and stay subtle. */
+    /* Shadow alone cannot express elevation on a dark ground; borders carry
+       more of it, so shadows deepen and stay subtle. */
     --shadow-color: 0 0 0;
     --shadow-sm: 0 1px 2px 0 rgb(var(--shadow-color) / 0.4);
     --shadow-md:
@@ -198,53 +251,47 @@
     color-scheme: dark;
   }
 
-  /* Respect the OS preference when the reader has expressed no choice.
-     Guarded on :not([data-theme='light']) so an explicit light selection
-     still wins on a dark-set system. */
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme='light']) {
-      --surface: var(--n-950);
-      --surface-raised: var(--n-900);
-      --surface-sunken: var(--n-850);
-      --surface-inverse: var(--n-50);
-      --surface-accent: 46 22 4;
+  /* ── STUDIO ───────────────────────────────────────────────────────────
+     The second ground. Invariant by design: it does not respond to
+     `data-theme`, because a control room is dark at noon.
 
-      --text-primary: var(--n-50);
-      --text-secondary: var(--n-300);
-      --text-muted: var(--n-400);
-      --text-inverse: var(--n-950);
-      --text-accent: var(--brand-300);
+     This is a token re-map, not a component variant. Anything rendered inside
+     it — an ArticleCard, a rule, a dateline — reads the same semantic names
+     and comes out correct without knowing it moved. */
+  .studio {
+    --surface: var(--s-950);
+    --surface-raised: var(--s-900);
+    --surface-sunken: var(--s-850);
+    --surface-inverse: var(--n-25);
+    --surface-accent: 46 22 4;
 
-      --border: 42 37 31;
-      --border-strong: var(--n-700);
-      --border-accent: var(--brand-400);
+    --text-primary: var(--s-50);
+    --text-secondary: var(--s-300);
+    --text-muted: var(--s-400);
+    --text-inverse: var(--s-950);
+    --text-accent: var(--brand-300);
 
-      --accent: var(--brand-400);
-      --accent-hover: var(--brand-300);
-      --accent-contrast: var(--n-950);
+    --border: var(--s-800);
+    --border-strong: var(--s-700);
+    --border-accent: var(--brand-500);
 
-      --live: var(--live-400);
-      --live-contrast: var(--n-950);
+    --accent: var(--brand-400);
+    --accent-hover: var(--brand-300);
+    --accent-contrast: var(--s-950);
 
-      --focus: var(--brand-300);
+    --live: var(--tally-500);
+    --live-contrast: var(--n-0);
 
-      --shadow-color: 0 0 0;
-      --shadow-sm: 0 1px 2px 0 rgb(var(--shadow-color) / 0.4);
-      --shadow-md:
-        0 2px 4px -1px rgb(var(--shadow-color) / 0.45),
-        0 4px 12px -2px rgb(var(--shadow-color) / 0.5);
-      --shadow-lg:
-        0 4px 8px -2px rgb(var(--shadow-color) / 0.5),
-        0 12px 28px -4px rgb(var(--shadow-color) / 0.55);
-      --shadow-xl:
-        0 8px 16px -4px rgb(var(--shadow-color) / 0.55),
-        0 24px 48px -8px rgb(var(--shadow-color) / 0.6);
+    --focus: var(--brand-300);
 
-      color-scheme: dark;
-    }
+    --shadow-color: 0 0 0;
+
+    background-color: rgb(var(--surface));
+    color: rgb(var(--text-primary));
+    color-scheme: dark;
   }
 
-  /* ── Base ──────────────────────────────────────────────────────────── */
+  /* ── Base ─────────────────────────────────────────────────────────────── */
 
   html {
     -webkit-text-size-adjust: 100%;
@@ -256,22 +303,25 @@
     color: rgb(var(--text-primary));
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    /* Bengali conjuncts need the full stack; never let a Latin-only fallback
-       resolve first or ligatures break apart mid-word. */
+    /* Latin first, Bengali behind it. Bricolage has no Bengali coverage, so
+       Bengali glyphs fall through to Anek Bangla automatically and mixed
+       strings — which is nearly all of them, given acronyms and numerals —
+       get the right face per character without any markup. */
+    font-family:
+      var(--font-display), var(--font-bn-display), ui-sans-serif, sans-serif;
     font-feature-settings: 'kern' 1;
     text-rendering: optimizeLegibility;
   }
 
-  /* Bengali sets noticeably smaller than Latin at the same px size, and its
-     ascenders/descenders need more room. Give any element carrying Bengali
-     type a looser default leading. */
+  /* Bengali sets smaller than Latin at the same px size and needs more room
+     between lines for the matra above and the ও-kar below. This is the floor
+     for running text; headline leadings are corrected per size by the
+     `type-*` scale, which is where the real damage was. */
   :lang(bn) {
-    line-height: 1.7;
+    line-height: 1.75;
   }
 
-  /* A single, unmistakable focus treatment. There was previously no
-     `focus-visible` anywhere in the codebase — every link, button, card and
-     pagination control fell back to the browser default. */
+  /* A single, unmistakable focus treatment. */
   :focus-visible {
     outline: 2px solid rgb(var(--focus));
     outline-offset: 2px;
@@ -288,13 +338,12 @@
     color: rgb(var(--text-primary));
   }
 
-  /* ── Browser surfaces ────────────────────────────────────────────────
+  /* ── Browser surfaces ───────────────────────────────────────────────────
      The parts we did not draw still carry the design. Left alone, the
-     scrollbar, caret and underline offset ship with defaults that belong to
-     no design system — and they are the cheapest tell that a page was
-     assembled rather than built. */
+     scrollbar, caret and underline offset ship with defaults that belong to no
+     design system, and they are the cheapest tell that a page was assembled
+     rather than built. */
 
-  /* The caret in a Bengali text field is a hairline of brand, not black. */
   input,
   textarea,
   [contenteditable] {
@@ -317,8 +366,8 @@
 
   ::-webkit-scrollbar-thumb {
     background-color: rgb(var(--border-strong));
-    /* Inset via a transparent border so the thumb reads as a rule in a
-       gutter rather than a bar jammed against the edge. */
+    /* Inset via a transparent border so the thumb reads as a rule in a gutter
+       rather than a bar jammed against the edge. */
     border: 3px solid rgb(var(--surface));
     border-radius: 99px;
   }
@@ -327,7 +376,6 @@
     background-color: rgb(var(--text-muted));
   }
 
-  /* Links in running text sit on the baseline grid, not on top of it. */
   a {
     text-underline-offset: 0.18em;
     text-decoration-thickness: from-font;
@@ -337,40 +385,71 @@
     border-color: rgb(var(--border));
   }
 
-  /* Tabular figures wherever numbers are compared or counted — view counts,
-     ranks, dates, pagination. Proportional digits make columns wobble. */
+  /* Tabular figures wherever numbers are compared, counted or counting down —
+     view counts, ranks, dates, pagination, timecode. Proportional digits make
+     a clock jitter as it ticks. */
   time,
   [data-numeric] {
     font-variant-numeric: tabular-nums;
   }
+
+  /* The player is a studio object; it should never inherit paper. */
+  video {
+    background-color: rgb(var(--s-950));
+  }
 }
 
 @layer components {
-  /* ── Editorial body ─────────────────────────────────────────────────
-     Article prose. @tailwindcss/typography handles the general shape; this
-     layer supplies the parts that are specific to bilingual news setting. */
+  /* ── Editorial body ─────────────────────────────────────────────────────
+     Article prose, set in Tiro Bangla — a book face from the typeface cut for
+     the Murty Classical Library, rather than a UI face pressed into service. */
   .article-body {
+    font-family: var(--font-serif), var(--font-bn-text), serif;
     font-size: 1.0625rem;
     line-height: 1.85;
     color: rgb(var(--text-primary) / 0.92);
     max-width: var(--measure);
   }
 
+  .article-body:lang(bn) {
+    /* Tiro Bangla is physically smaller on the body than Newsreader, and
+       Bengali running text needs the extra leading. */
+    font-size: 1.125rem;
+    line-height: 1.95;
+  }
+
   .article-body > * + * {
     margin-top: 1.15em;
   }
 
+  /* Tiro Bangla ships one weight, by design — book faces do not have a bold.
+     Left alone the browser synthesises a faux-bold that smears Bengali
+     conjuncts into blobs. Emphasis switches family instead of straining the
+     one that is set. */
+  .article-body strong,
+  .article-body b {
+    font-family: var(--font-bn-display), var(--font-display), sans-serif;
+    font-weight: 600;
+  }
+
   .article-body h2,
   .article-body h3 {
+    font-family: var(--font-bn-display), var(--font-display), sans-serif;
     color: rgb(var(--text-primary));
     font-weight: 700;
     letter-spacing: -0.011em;
     line-height: 1.3;
-    /* Asymmetric: more air above a heading than below it, so the heading
-       binds to the text it introduces rather than floating between blocks. */
+    /* Asymmetric: more air above a heading than below it, so it binds to the
+       text it introduces rather than floating between blocks. */
     margin-top: 2.2em;
     margin-bottom: 0.6em;
     text-wrap: balance;
+  }
+
+  .article-body h2:lang(bn),
+  .article-body h3:lang(bn) {
+    letter-spacing: 0;
+    line-height: 1.45;
   }
 
   .article-body h2 {
@@ -394,22 +473,27 @@
     text-decoration-color: rgb(var(--accent));
   }
 
-  /* Pull quote.
-     The rule is hairline and neutral — the emphasis comes from the type
-     stepping up in size and weight, not from a coloured bar doing the work
-     alone. Bengali has no true italic, so a faux-italic quote (the usual
-     default) renders as mechanically slanted letterforms and looks broken. */
+  /* Pull quote. The rule is hairline and neutral — emphasis comes from the
+     type stepping up, not from a coloured bar doing the work alone. Bengali
+     has no true italic, so the usual italic quote renders as mechanically
+     slanted letterforms and looks broken. */
   .article-body blockquote {
-    border-left: 1px solid rgb(var(--border-strong));
+    border-left: 2px solid rgb(var(--border-accent));
     padding-left: 1.5rem;
     margin-block: 2.2em;
+    font-family: var(--font-bn-display), var(--font-display), sans-serif;
     font-style: normal;
     font-weight: 500;
     color: rgb(var(--text-primary));
-    font-size: 1.25rem;
-    line-height: 1.6;
+    font-size: 1.3125rem;
+    line-height: 1.55;
     letter-spacing: -0.008em;
     text-wrap: pretty;
+  }
+
+  .article-body blockquote:lang(bn) {
+    letter-spacing: 0;
+    line-height: 1.7;
   }
 
   .article-body blockquote p {
@@ -419,10 +503,11 @@
   .article-body blockquote cite {
     display: block;
     margin-top: 0.7em;
-    font-size: 0.8125rem;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.6875rem;
     font-weight: 400;
     font-style: normal;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
     color: rgb(var(--text-muted));
   }
@@ -432,13 +517,23 @@
     padding-left: 1.4rem;
   }
 
-  .article-body ul { list-style: disc; }
-  .article-body ol { list-style: decimal; }
-  .article-body li::marker { color: rgb(var(--text-muted)); }
-  .article-body li + li { margin-top: 0.4em; }
+  .article-body ul {
+    list-style: disc;
+  }
+
+  .article-body ol {
+    list-style: decimal;
+  }
+
+  .article-body li::marker {
+    color: rgb(var(--accent));
+  }
+
+  .article-body li + li {
+    margin-top: 0.4em;
+  }
 
   .article-body img {
-    border-radius: var(--radius-md);
     width: 100%;
     height: auto;
     margin-block: 1.9em;
@@ -450,35 +545,44 @@
     margin-top: 0.6em;
   }
 
-  /* ── Editor surface ─────────────────────────────────────────────────
-     The CMS editor previously applied `prose` classes with no typography
-     plugin installed and no ProseMirror rules anywhere, so headings, lists
-     and quotes rendered identically to body text — and the placeholder never
-     appeared at all. Journalists wrote in an unstyled, hintless box. */
+  /* ── Editor surface ─────────────────────────────────────────────────────
+     Mirrors the published article so the CMS is a preview rather than an
+     approximation of one. */
   .ProseMirror {
     min-height: 24rem;
     outline: none;
     color: rgb(var(--text-primary));
+    font-family: var(--font-serif), var(--font-bn-text), serif;
     font-size: 1.0625rem;
-    line-height: 1.8;
+    line-height: 1.85;
   }
 
   .ProseMirror > * + * {
     margin-top: 1em;
   }
 
+  .ProseMirror strong,
+  .ProseMirror b {
+    font-family: var(--font-bn-display), var(--font-display), sans-serif;
+    font-weight: 600;
+  }
+
+  .ProseMirror h2,
+  .ProseMirror h3 {
+    font-family: var(--font-bn-display), var(--font-display), sans-serif;
+    font-weight: 700;
+  }
+
   .ProseMirror h2 {
     font-size: 1.4rem;
-    font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.35;
     margin-top: 1.6em;
     margin-bottom: 0.4em;
   }
 
   .ProseMirror h3 {
     font-size: 1.175rem;
-    font-weight: 700;
-    line-height: 1.35;
+    line-height: 1.4;
     margin-top: 1.4em;
     margin-bottom: 0.35em;
   }
@@ -488,15 +592,22 @@
     padding-left: 1.4rem;
   }
 
-  .ProseMirror ul { list-style: disc; }
-  .ProseMirror ol { list-style: decimal; }
-  .ProseMirror li::marker { color: rgb(var(--text-muted)); }
+  .ProseMirror ul {
+    list-style: disc;
+  }
 
-  /* Mirrors the published pull-quote treatment so the editor is a preview of
-     the article rather than an approximation of it. */
+  .ProseMirror ol {
+    list-style: decimal;
+  }
+
+  .ProseMirror li::marker {
+    color: rgb(var(--text-muted));
+  }
+
   .ProseMirror blockquote {
-    border-left: 1px solid rgb(var(--border-strong));
+    border-left: 2px solid rgb(var(--border-accent));
     padding-left: 1.25rem;
+    font-family: var(--font-bn-display), var(--font-display), sans-serif;
     font-weight: 500;
     font-size: 1.2rem;
     line-height: 1.6;
@@ -510,7 +621,7 @@
   }
 
   .ProseMirror img {
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-sm);
     max-width: 100%;
     height: auto;
   }
@@ -520,7 +631,8 @@
     border: 1px solid rgb(var(--border));
     border-radius: var(--radius-xs);
     padding: 0.1em 0.35em;
-    font-size: 0.9em;
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-size: 0.85em;
   }
 
   /* The placeholder TipTap's extension expects. Without this rule the
@@ -534,188 +646,7 @@
   }
 }
 
-@layer utilities {
-  /* ═══ THE RULE SYSTEM ═══════════════════════════════════════════════
-     A newspaper structures a page with rules and whitespace, not with boxes.
-     Cards are the lazy container: they wrap every story in identical chrome,
-     which flattens a front page into a grid of equal-weight tiles no matter
-     what the stories are worth.
-     Rules do the opposite. They separate without enclosing, they carry
-     hierarchy in their weight, and they let a lead story physically dominate
-     its neighbours. This is the page's structural voice — everything below is
-     one vocabulary, used at different strengths. */
-
-  /* A section opener. Heavier than an item rule so the eye reads it as a
-     chapter break, not a list separator. */
-  .rule-section {
-    border-top: 2px solid rgb(var(--text-primary));
-  }
-
-  /* Between items in a column. Hairline — it should be felt, not seen. */
-  .rule-item {
-    border-top: 1px solid rgb(var(--border));
-  }
-
-  /* The vertical column rule. The single most newspaper-like device there is,
-     and one almost no web layout uses. Applied to a grid child, it separates
-     columns without a container.
-
-     `:not(:first-child)` rather than a border on every child, so the leftmost
-     column has no orphan rule against the page margin. */
-  .rules-between > * + * {
-    border-top: 1px solid rgb(var(--border));
-    padding-top: 1.5rem;
-    margin-top: 1.5rem;
-  }
-
-  @media (min-width: 1024px) {
-    .lg\:rules-between-x > * + * {
-      border-top: 0;
-      margin-top: 0;
-      padding-top: 0;
-      border-left: 1px solid rgb(var(--border));
-      padding-left: 2.5rem;
-      margin-left: 0;
-    }
-  }
-
-  /* Break the container and run to the viewport edge. A front page needs at
-     least one moment that ignores the measure it otherwise obeys. */
-  .bleed {
-    width: 100vw;
-    margin-left: 50%;
-    translate: -50% 0;
-  }
-
-  /* ── Editorial detail ─────────────────────────────────────────────── */
-
-  /* The dateline: small, letterspaced, and set in the UI face against the
-     Bengali serif of the headlines. Used for section labels and timestamps —
-     metadata, deliberately never stacked above a headline as an eyebrow. */
-  .dateline {
-    font-family: var(--font-sans);
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    font-variant-numeric: tabular-nums;
-    color: rgb(var(--text-muted));
-  }
-
-  /* Drop-shoulder headline link: the underline grows from the left on hover
-     rather than appearing all at once, so it reads as the reader's attention
-     travelling along the line. */
-  .headline-link {
-    background-image: linear-gradient(rgb(var(--accent)), rgb(var(--accent)));
-    background-repeat: no-repeat;
-    background-position: 0 100%;
-    background-size: 0% 1px;
-    transition: background-size var(--dur-panel) var(--ease-out);
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    .group:hover .headline-link {
-      background-size: 100% 1px;
-    }
-  }
-
-  /* Keyboard-only escape hatch to the main content. With a sticky header and
-     a ticker, reaching the article otherwise costs a dozen tab stops on every
-     page. */
-  .skip-link {
-    position: absolute;
-    left: 0.5rem;
-    top: 0.5rem;
-    z-index: 100;
-    padding: 0.6rem 1rem;
-    border-radius: var(--radius-md);
-    background: rgb(var(--surface-raised));
-    color: rgb(var(--text-primary));
-    box-shadow: var(--shadow-lg);
-    transform: translateY(-160%);
-    transition: transform var(--dur-menu) var(--ease-out);
-  }
-
-  .skip-link:focus {
-    transform: translateY(0);
-  }
-
-  /* Layered scrim for text over photography. A single flat overlay either
-     washes out the image or fails to protect the text; two stops, weighted
-     toward the corner the text occupies, do both. */
-  .scrim-editorial {
-    background:
-      linear-gradient(
-        to top,
-        rgb(var(--n-950) / 0.88) 0%,
-        rgb(var(--n-950) / 0.55) 28%,
-        rgb(var(--n-950) / 0.1) 62%,
-        transparent 100%
-      ),
-      linear-gradient(
-        to right,
-        rgb(var(--n-950) / 0.5) 0%,
-        transparent 65%
-      );
-  }
-
-  /* Fine grain over large flat fills. Flat vector surfaces read as sterile at
-     this scale; a barely-perceptible texture gives them presence. Inline SVG
-     so it costs no request. */
-  .grain::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: 0.038;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-
-  .text-balance { text-wrap: balance; }
-  .text-pretty { text-wrap: pretty; }
-
-  /* Hover effects are gated on a real pointer. On touch, `:hover` latches
-     after a tap, so an image that scales on hover stays scaled. */
-  @media (hover: hover) and (pointer: fine) {
-    .hover-lift {
-      transition:
-        transform var(--dur-menu) var(--ease-out),
-        box-shadow var(--dur-menu) var(--ease-out);
-    }
-
-    .hover-lift:hover {
-      transform: translateY(-2px);
-      box-shadow: var(--shadow-lg);
-    }
-  }
-
-  /* Press feedback. Applied to anything pressable so the interface visibly
-     acknowledges the input. */
-  .pressable {
-    transition: transform var(--dur-press) var(--ease-out);
-  }
-
-  .pressable:active {
-    transform: scale(0.975);
-  }
-
-  /* Staggered entrance for a group of items. Delays stay short — long
-     staggers make an interface feel slow rather than considered. Never gate
-     interaction on these completing. */
-  .stagger > * {
-    animation: rise var(--dur-panel) var(--ease-out) both;
-  }
-
-  .stagger > *:nth-child(1) { animation-delay: 0ms; }
-  .stagger > *:nth-child(2) { animation-delay: 45ms; }
-  .stagger > *:nth-child(3) { animation-delay: 90ms; }
-  .stagger > *:nth-child(4) { animation-delay: 135ms; }
-  .stagger > *:nth-child(5) { animation-delay: 180ms; }
-  .stagger > *:nth-child(6) { animation-delay: 225ms; }
-  .stagger > *:nth-child(n + 7) { animation-delay: 260ms; }
-}
-
-/* ── Keyframes ─────────────────────────────────────────────────────────
+/* ── Keyframes ───────────────────────────────────────────────────────────
    Reserved for genuinely one-shot or continuous motion. Anything that can be
    interrupted or retargeted mid-flight uses a transition instead: keyframes
    restart from zero, transitions retarget smoothly. */
@@ -734,21 +665,38 @@
 }
 
 @keyframes ticker-scroll {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-50%, 0, 0); }
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
-@keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
+/* The tally lamp. Not a fade to invisible — a lamp does not switch off between
+   pulses, it breathes. */
+@keyframes tally-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    box-shadow: 0 0 0 0 rgb(var(--live) / 0.55);
+  }
+  70% {
+    opacity: 0.72;
+    box-shadow: 0 0 0 5px rgb(var(--live) / 0);
+  }
 }
 
 @keyframes shimmer {
-  from { transform: translate3d(-100%, 0, 0); }
-  to { transform: translate3d(100%, 0, 0); }
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(100%, 0, 0);
+  }
 }
 
-/* ── Reduced motion ────────────────────────────────────────────────────
+/* ── Reduced motion ──────────────────────────────────────────────────────
    Reduced motion means less movement, not no feedback. Opacity and colour
    transitions aid comprehension and are kept; translation, scale and the
    infinite ticker are removed. */
@@ -774,6 +722,13 @@
   }
 
   .stagger > * {
+    animation: none !important;
+    opacity: 1;
+  }
+
+  /* The tally still has to read as live, so it keeps a static lamp rather
+     than losing its meaning along with its motion. */
+  .tally-dot {
     animation: none !important;
     opacity: 1;
   }

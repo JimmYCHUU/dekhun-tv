@@ -116,7 +116,7 @@ const ARTICLES: SeedArticle[] = [
     categorySlug: 'politics',
     tagSlugs: ['jamaat-e-islami'],
     bodyBn: 'জামায়াতে ইসলামী বাংলাদেশ তাদের নতুন কেন্দ্রীয় কমিটি ঘোষণা করেছে। নতুন কমিটিতে বেশ কয়েকজন তরুণ নেতাকে গুরুত্বপূর্ণ পদে আনা হয়েছে। দলের আমির জানিয়েছেন, সময়ের সাথে তাল মিলিয়ে দলকে আধুনিক ও গণমুখী করাই এই পরিবর্তনের লক্ষ্য।',
-    imageUrl: 'https://images.unsplash.com/photo-1577415124269-fc1140815bec?w=800&h=450&fit=crop',
+    imageUrl: 'https://images.unsplash.com/photo-1495020689067-958852a7765e?w=800&h=450&fit=crop',
   },
 
   // ── SPORTS (খেলাধুলা) ──
@@ -260,7 +260,7 @@ const ARTICLES: SeedArticle[] = [
     categorySlug: 'international',
     tagSlugs: ['india', 'south-asia'],
     bodyBn: 'ভারতের নতুন জাতীয় শিক্ষা নীতি নিয়ে দেশজুড়ে বিতর্ক তৈরি হয়েছে। বিভিন্ন বিশ্ববিদ্যালয়ের ছাত্ররা এই নীতির বিরুদ্ধে প্রতিবাদ জানাচ্ছে। তারা বলছে, এই নীতি শিক্ষার বাণিজ্যিকীকরণ করবে। সরকারপক্ষ অবশ্য জানিয়েছে, নতুন নীতি শিক্ষার মান উন্নয়নে ভূমিকা রাখবে।',
-    imageUrl: 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=800&h=450&fit=crop',
+    imageUrl: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&h=450&fit=crop',
   },
   {
     titleBn: 'রাশিয়া-ইউক্রেন যুদ্ধে নতুন মোড়, শান্তি আলোচনার সম্ভাবনা দেখা যাচ্ছে',

@@ -698,7 +698,7 @@ export default function MediaLibraryPage() {
               {(detail.altBn || detail.altEn) && (
                 <div className="col-span-2">
                   <dt className="text-content-muted">Alt text</dt>
-                  <dd lang={detail.altEn ? undefined : 'bn'} className={`text-content ${detail.altEn ? '' : 'font-bn-sans'}`}>
+                  <dd lang={detail.altEn ? undefined : 'bn'} className={`text-content ${detail.altEn ? '' : 'font-sans'}`}>
                     {detail.altEn || detail.altBn}
                   </dd>
                 </div>

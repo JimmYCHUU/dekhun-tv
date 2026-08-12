@@ -77,7 +77,7 @@ export default async function AboutPage({
     <>
       <SiteHeader locale={locale as Locale} />
 
-      <main id="main" className="mx-auto max-w-shell px-4 py-section lg:px-6">
+      <main id="main" className="shell py-section">
         <article className="max-w-measure">
           {/* A rule rather than a kicker: the geometry carries the broadcast
               language without inventing a label. */}

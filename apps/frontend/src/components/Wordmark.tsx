@@ -74,7 +74,7 @@ export default function Wordmark({
 
       <span className="flex flex-col justify-center leading-none">
         {locale === 'bn' ? (
-          <span className="font-bn-display text-[1.35em] font-extrabold tracking-[-0.02em] text-content">
+          <span lang="bn" className="font-bn-display text-[1.35em] font-extrabold text-content">
             দেখুন
             {/* The "TV" is set apart in the Latin grotesque: a broadcast
                 brand's channel suffix reads as a call sign, not as part of

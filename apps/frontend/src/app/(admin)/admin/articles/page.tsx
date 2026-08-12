@@ -826,7 +826,7 @@ function ArticlesList() {
                         className="block text-body font-semibold text-content transition-colors duration-fast ease-out hover:text-content-accent"
                       >
                         {article.isBreaking && <BreakingMarker />}
-                        <span lang="bn" className="font-bn-sans">
+                        <span lang="bn" className="font-sans">
                           {article.titleBn}
                         </span>
                       </Link>
@@ -933,7 +933,7 @@ function ArticlesList() {
                           className="font-semibold text-content transition-colors duration-fast ease-out hover:text-content-accent"
                         >
                           {article.isBreaking && <BreakingMarker />}
-                          <span lang="bn" className="font-bn-sans">
+                          <span lang="bn" className="font-sans">
                             {article.titleBn}
                           </span>
                         </Link>
@@ -1069,7 +1069,7 @@ function ArticlesList() {
         <ul className="max-h-48 space-y-1.5 overflow-y-auto rounded-sm border border-line bg-surface-sunken p-3">
           {(pendingDelete ?? []).slice(0, 12).map((article) => (
             <li key={article.id} className="text-body-sm text-content">
-              <span lang="bn" className="font-bn-sans">
+              <span lang="bn" className="font-sans">
                 {article.titleBn}
               </span>
               <span className="ml-2 text-meta text-content-muted">
@@ -1143,7 +1143,7 @@ function BreakingMarker() {
   return (
     <span className="mr-2 inline-flex items-center gap-1 align-middle text-label-xs font-bold uppercase text-live">
       <span
-        className="size-1.5 rounded-full bg-live motion-safe:animate-live-pulse"
+        className="size-1.5 rounded-full bg-live motion-safe:animate-tally-pulse"
         aria-hidden="true"
       />
       Live

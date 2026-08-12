@@ -34,7 +34,7 @@ export default function LocaleError({
   return (
     <main
       id="main"
-      className="mx-auto flex min-h-[70vh] max-w-shell flex-col items-center justify-center px-4 py-section text-center lg:px-6"
+      className="shell flex min-h-[70vh] flex-col items-center justify-center py-section text-center"
     >
       <p className="text-label-sm font-bold uppercase tracking-wide text-content-accent">
         {tSite('nameLatin')}

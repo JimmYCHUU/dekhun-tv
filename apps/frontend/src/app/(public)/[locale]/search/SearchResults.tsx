@@ -470,7 +470,7 @@ function ResultRow({
           {hit.isBreaking && (
             <span className="inline-flex items-center gap-1.5 font-bold text-live">
               <span
-                className="size-1.5 rounded-full bg-live motion-safe:animate-live-pulse"
+                className="size-1.5 rounded-full bg-live motion-safe:animate-tally-pulse"
                 aria-hidden="true"
               />
               {tBreaking('label')}

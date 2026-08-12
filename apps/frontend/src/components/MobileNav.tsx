@@ -367,7 +367,7 @@ function DrawerLink({
       aria-current={current ? 'page' : undefined}
       className={`
         relative block rounded-md px-3 py-2.5
-        font-bn-sans text-head-xs font-semibold
+        font-sans text-head-xs font-semibold
         transition-colors duration-fast ease-out
         before:absolute before:inset-y-2 before:left-0 before:w-0.5
         before:origin-center before:scale-y-0 before:bg-accent

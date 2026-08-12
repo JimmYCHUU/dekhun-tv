@@ -70,7 +70,7 @@ export default async function TermsPage({
     <>
       <SiteHeader locale={locale as Locale} />
 
-      <main id="main" className="mx-auto max-w-shell px-4 py-section lg:px-6">
+      <main id="main" className="shell py-section">
         <article className="max-w-measure">
           <span className="block h-1 w-12 bg-accent" aria-hidden="true" />
 

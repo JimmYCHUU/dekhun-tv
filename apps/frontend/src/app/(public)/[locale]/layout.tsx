@@ -149,7 +149,7 @@ export default async function LocaleLayout({
       <head>
         <ThemeScript />
       </head>
-      <body className={`${fontVariables} font-bn-sans antialiased`}>
+      <body className={`${fontVariables} font-sans antialiased`}>
         <a href="#main" className="skip-link">
           {t('skipToContent')}
         </a>

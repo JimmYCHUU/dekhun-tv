@@ -11,9 +11,9 @@ import { getArticle, getArticlesByCategory, orEmpty } from '@/lib/news-api';
 import { formatDateTime, readingTimeMinutes, toISO } from '@/lib/format';
 import { renderTipTapJson } from '@/lib/tiptap-renderer';
 import { localeTags, type Locale } from '@/i18n/routing';
+import Lattice from '@/components/layout/Lattice';
 import {
   Breadcrumb,
-  SectionHeading,
   UnavailableNotice,
   absoluteUrl,
   localePath,
@@ -47,6 +47,15 @@ function localised(article: Article, locale: Locale) {
     title: en && article.titleEn ? article.titleEn : article.titleBn,
     deck:
       en && article.subHeadlineEn ? article.subHeadlineEn : article.subHeadline,
+    // Which language each block *actually* rendered in, so `lang` can be set on
+    // the element rather than inherited from the page. On `/en` a story filed
+    // without English fields still renders Bengali type, and the type scale's
+    // `:lang(bn)` metrics — looser leading, no negative tracking — only apply
+    // if the element says so. `letter-spacing` inherits, so getting this wrong
+    // leaks Latin tracking into Bengali headlines.
+    titleLang: (en && article.titleEn ? 'en' : 'bn') as 'bn' | 'en',
+    deckLang: (en && article.subHeadlineEn ? 'en' : 'bn') as 'bn' | 'en',
+    bodyLang: (en && article.bodyEn ? 'en' : 'bn') as 'bn' | 'en',
     seoTitle: en
       ? (article.seoTitleEn ?? article.titleEn ?? article.titleBn)
       : (article.seoTitle ?? article.titleBn),
@@ -188,7 +197,7 @@ export default async function ArticlePage({ params }: PageProps) {
     return (
       <>
         <SiteHeader locale={locale} />
-        <main id="main" className="mx-auto max-w-shell px-4 py-section lg:px-6">
+        <main id="main" className="shell py-section">
           <h1 className="sr-only">{t('title')}</h1>
           <UnavailableNotice />
         </main>
@@ -233,11 +242,18 @@ export default async function ArticlePage({ params }: PageProps) {
       <SiteHeader locale={locale} />
 
       <main id="main">
-        <article className="mx-auto max-w-shell px-4 pb-section lg:px-6">
+        {/* The story sits in a ruled two-column lattice rather than a centred
+            block. Centring a 42rem column inside a full-width page leaves the
+            whole right-hand side empty, which is the layout the redesign
+            exists to remove; the reading measure belongs to the *column*, not
+            to the page. */}
+        <article className="shell pb-section">
+          <Lattice ruled className="pt-6 lg:pt-10">
+            <div className="lg:col-span-8">
           {/* ── Masthead of the story ───────────────────────────────────
-              Held to a narrow column so the headline breaks where an editor
-              would break it, not where a 1400px viewport happens to. */}
-          <div className="mx-auto max-w-2xl pt-6 lg:pt-10">
+              Held to an editorial measure so the headline breaks where an
+              editor would break it, not where a 1900px viewport happens to. */}
+          <div className="max-w-[46rem]">
             <Breadcrumb
               className="mb-6"
               items={[
@@ -252,19 +268,25 @@ export default async function ArticlePage({ params }: PageProps) {
             {article.isBreaking && (
               <p className="mb-3 inline-flex items-center gap-2 text-label-sm font-bold uppercase text-live">
                 <span
-                  className="size-2 rounded-full bg-live motion-safe:animate-live-pulse"
+                  className="size-2 rounded-full bg-live motion-safe:animate-tally-pulse"
                   aria-hidden="true"
                 />
                 {tBreaking('label')}
               </p>
             )}
 
-            <h1 className="text-balance font-bn-display text-head-xl font-bold text-content sm:text-display-sm">
+            <h1
+              lang={l.titleLang}
+              className="text-balance font-bn-display text-head-xl font-bold text-content sm:text-display-sm"
+            >
               {l.title}
             </h1>
 
             {l.deck && (
-              <p className="mt-4 max-w-measure text-pretty text-lede text-content-secondary">
+              <p
+                lang={l.deckLang}
+                className="mt-4 max-w-measure text-pretty text-lede text-content-secondary"
+              >
                 {l.deck}
               </p>
             )}
@@ -331,13 +353,13 @@ export default async function ArticlePage({ params }: PageProps) {
               Wider than the text column: the photograph is the one element
               on the page that earns the extra width. */}
           {article.featuredImageUrl && (
-            <figure className="mx-auto mt-8 max-w-4xl">
+            <figure className="mt-8">
               <div className="relative aspect-[16/9] overflow-hidden rounded-md bg-surface-sunken">
                 <Image
                   src={article.featuredImageUrl}
                   alt={l.imageAlt ?? ''}
                   fill
-                  sizes="(max-width: 896px) 100vw, 896px"
+                  sizes="(max-width: 1024px) 100vw, 62vw"
                   // The only priority image on this page — it is the LCP
                   // element on every article that has one.
                   priority
@@ -365,9 +387,10 @@ export default async function ArticlePage({ params }: PageProps) {
           {/* One width for the whole reading column — headline, byline, prose,
               tags and the rules between them. `.article-body` narrows the
               prose itself to the --measure token inside it. */}
-          <div className="mx-auto mt-10 max-w-2xl">
+          <div className="mt-10 max-w-[46rem]">
             <div
-              className="article-body font-bn-sans text-pretty"
+              lang={l.bodyLang}
+              className="article-body text-pretty"
               // Sanitised at the renderer: every URL passes an allowlist and
               // every text node is escaped before it reaches this string.
               dangerouslySetInnerHTML={{ __html: bodyHtml }}
@@ -402,39 +425,55 @@ export default async function ArticlePage({ params }: PageProps) {
               </p>
             </div>
           </div>
-        </article>
+            </div>
 
-        {/* ── Related ──────────────────────────────────────────────── */}
-        {related.length > 0 && (
-          <section className="border-t border-line bg-surface-sunken/60">
-            <div className="mx-auto max-w-shell px-4 py-section lg:px-6">
-              <SectionHeading
-                action={
+            {/* ── Related ────────────────────────────────────────────────
+                A rail beside the story rather than a band beneath it. On a
+                full-width page the right-hand column is there whether it is
+                used or not; putting the next stories in it means a reader who
+                reaches the end of a paragraph can already see where to go
+                next, instead of scrolling past the footer to find out.
+
+                Sticky, because the rail is shorter than the story it sits
+                beside — without it the column is empty for most of the scroll.
+                `top` clears the sticky masthead. */}
+            {related.length > 0 && (
+              <aside
+                className="lg:col-span-4"
+                aria-labelledby="related-heading"
+              >
+                <div className="lg:sticky lg:top-32">
+                  <h2
+                    id="related-heading"
+                    className="rule-section pt-4 font-bn-display text-head-sm font-bold text-content"
+                  >
+                    {tArticle('related')}
+                  </h2>
+
+                  <ol className="rules-y mt-6">
+                    {related.map((item) => (
+                      <li key={item.id}>
+                        <ArticleCard
+                          article={item}
+                          locale={locale}
+                          variant="inline"
+                          size="sm"
+                        />
+                      </li>
+                    ))}
+                  </ol>
+
                   <Link
                     href={`/${categorySlug}`}
-                    className="text-label-sm font-semibold uppercase text-content-accent transition-opacity duration-fast ease-out hover:opacity-80"
+                    className="dateline mt-6 inline-block transition-colors duration-fast ease-out hover:text-content-accent"
                   >
                     {tArticle('seeAll')}
                   </Link>
-                }
-              >
-                {tArticle('related')}
-              </SectionHeading>
-
-              <div className="grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
-                {related.map((item) => (
-                  <ArticleCard
-                    key={item.id}
-                    article={item}
-                    locale={locale}
-                    size="sm"
-                    imageSizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                  />
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+                </div>
+              </aside>
+            )}
+          </Lattice>
+        </article>
       </main>
 
       <SiteFooter locale={locale} />

@@ -716,7 +716,7 @@ export default function RichTextEditor({
       attributes: {
         // No `prose` utilities: globals.css owns `.ProseMirror`, and it is the
         // same treatment the published article gets.
-        class: `px-4 py-4 sm:px-5 ${contentLang === 'bn' ? 'font-bn-sans' : 'font-sans'}`,
+        class: `px-4 py-4 sm:px-5 ${contentLang === 'bn' ? 'font-sans' : 'font-sans'}`,
         lang: contentLang,
         'aria-label': ariaLabel,
         'aria-multiline': 'true',

@@ -37,6 +37,43 @@ enum DeviceType {
   WEB
 }
 
+/// How the live feed is delivered.
+///
+/// Deliberately not fixed in code. The station may run its own HLS origin or
+/// relay through YouTube, and that decision has to be changeable by an editor
+/// without a deploy — including in the middle of an outage.
+enum LiveProvider {
+  HLS
+  YOUTUBE
+}
+
+/// Whether `youtubeId` names a single video or a channel whose current live
+/// broadcast YouTube should resolve. The embed URL differs between the two.
+enum YoutubeIdKind {
+  VIDEO
+  CHANNEL
+}
+
+/// Manual override on top of the schedule.
+///
+/// AUTO is the normal state: the channel reads as on air whenever a programme
+/// is running. FORCE_ON covers unscheduled breaking coverage; FORCE_OFF covers
+/// an outage, so an editor can take the player down without deleting the
+/// schedule or the stream URL.
+enum LiveAirState {
+  AUTO
+  FORCE_ON
+  FORCE_OFF
+}
+
+/// How a schedule slot repeats. Every occurrence is projected from the base
+/// row's Asia/Dhaka wall-clock time rather than materialised as rows.
+enum ProgrammeRecurrence {
+  NONE
+  DAILY
+  WEEKLY
+}
+
 // ─────────────────────────────────────────────
 // Models
 // ─────────────────────────────────────────────
@@ -87,7 +124,8 @@ model Category {
   children Category[] @relation("CategoryHierarchy")
 
   // Relations
-  articles Article[]
+  articles   Article[]
+  programmes Programme[]
 
   @@index([parentId])
   // findAll orders by nameBn; without this it is a sort over a full scan.
@@ -341,4 +379,124 @@ model ActivityLog {
   @@index([targetType, targetId])
   @@index([createdAt(sort: Desc)])
   @@map("activity_logs")
+}
+
+// ─────────────────────────────────────────────
+// Live TV
+// ─────────────────────────────────────────────
+
+/// The station's live feed configuration.
+///
+/// A table rather than an env var or a JSON blob: the stream URL, the poster,
+/// the off-air copy and the on-air override are all editorial decisions that
+/// change at broadcast speed, and a redeploy is the wrong unit of change for
+/// any of them.
+///
+/// Multi-row with `isPrimary` rather than a schema-enforced singleton. Postgres
+/// cannot express "exactly one row" without a hack, and a second row is
+/// genuinely useful — a replacement stream can be configured and verified
+/// before it takes over. Exactly-one-primary is enforced in
+/// `LiveService.setPrimary` inside a transaction; a partial unique index is
+/// deliberately avoided because Prisma cannot represent one, so `migrate dev`
+/// would report drift and offer to drop it on every future migration.
+model LiveChannel {
+  id            String  @id @default(uuid()) @db.Uuid
+  slug          String  @unique @db.VarChar(255)
+  titleBn       String  @map("title_bn") @db.VarChar(255)
+  titleEn       String? @map("title_en") @db.VarChar(255)
+  descriptionBn String? @map("description_bn") @db.Text
+  descriptionEn String? @map("description_en") @db.Text
+
+  provider LiveProvider @default(HLS)
+
+  /// HLS manifest. Meaningful only when provider = HLS.
+  hlsUrl String? @map("hls_url") @db.Text
+
+  /// YouTube video id (11 chars) or channel id (UC + 22). Only when
+  /// provider = YOUTUBE.
+  youtubeId     String?        @map("youtube_id") @db.VarChar(64)
+  youtubeIdKind YoutubeIdKind? @map("youtube_id_kind")
+
+  /// External WebVTT track, for feeds whose encoder does not mux captions.
+  /// Without this a live bulletin has no captions at all for a deaf viewer.
+  captionsUrl  String? @map("captions_url") @db.Text
+  captionsLang String? @map("captions_lang") @db.VarChar(16)
+
+  /// Shown before playback starts and whenever the channel is off air. This is
+  /// the frame the whole feature degrades to, so it is not optional in practice.
+  posterUrl   String? @map("poster_url") @db.Text
+  posterAltBn String? @map("poster_alt_bn") @db.Text
+  posterAltEn String? @map("poster_alt_en") @db.Text
+
+  /// Master switch. False means no live surface renders anywhere on the site.
+  /// This is what lets the feature ship before a real stream exists.
+  isEnabled Boolean      @default(false) @map("is_enabled")
+  airState  LiveAirState @default(AUTO) @map("air_state")
+
+  offAirNoticeBn String? @map("off_air_notice_bn") @db.Text
+  offAirNoticeEn String? @map("off_air_notice_en") @db.Text
+
+  isPrimary Boolean @default(false) @map("is_primary")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  programmes Programme[]
+
+  // GET /api/live resolves the enabled primary channel on every cache miss.
+  @@index([isPrimary, isEnabled])
+  @@map("live_channels")
+}
+
+/// A slot in the published broadcast schedule.
+///
+/// Times are absolute Timestamptz even for recurring slots: `startsAt` fixes
+/// both the Asia/Dhaka wall-clock time and — for WEEKLY — the weekday, and
+/// `endsAt - startsAt` fixes the duration. Occurrences are projected in memory
+/// over a bounded window rather than materialised, so a daily slot is one row
+/// forever instead of 365 rows a year that nobody remembers to extend.
+model Programme {
+  id        String @id @default(uuid()) @db.Uuid
+  channelId String @map("channel_id") @db.Uuid
+
+  titleBn       String  @map("title_bn") @db.VarChar(255)
+  titleEn       String? @map("title_en") @db.VarChar(255)
+  descriptionBn String? @map("description_bn") @db.Text
+  descriptionEn String? @map("description_en") @db.Text
+  hostBn        String? @map("host_bn") @db.VarChar(255)
+  hostEn        String? @map("host_en") @db.VarChar(255)
+  thumbnailUrl  String? @map("thumbnail_url") @db.Text
+
+  startsAt DateTime @map("starts_at") @db.Timestamptz()
+  endsAt   DateTime @map("ends_at") @db.Timestamptz()
+
+  recurrence ProgrammeRecurrence @default(NONE)
+
+  /// Last instant a projection may start at. Null means indefinite.
+  recurrenceUntil DateTime? @map("recurrence_until") @db.Timestamptz()
+
+  /// A rerun, so the rail can mark it rather than presenting it as new.
+  isRepeat Boolean @default(false) @map("is_repeat")
+
+  /// Unpublished slots stay in the CMS but never reach the public schedule —
+  /// the equivalent of ArticleStatus.DRAFT for the grid.
+  isPublished Boolean @default(true) @map("is_published")
+
+  /// Optional editorial link, so "related coverage" under the player is the
+  /// section the programme is actually about rather than whatever is newest.
+  categoryId String? @map("category_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz()
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz()
+
+  channel  LiveChannel @relation(fields: [channelId], references: [id], onDelete: Cascade)
+  category Category?   @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  // The public read is always "published slots for this channel, ordered by
+  // start" over a bounded window.
+  @@index([channelId, isPublished, startsAt])
+  // The admin grid filters by channel and date range.
+  @@index([channelId, startsAt])
+  @@index([categoryId])
+  @@map("programmes")
 }

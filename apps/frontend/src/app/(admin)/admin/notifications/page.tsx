@@ -212,7 +212,7 @@ function NotificationsConsole() {
                 onChange={(event) => setTitle(event.target.value)}
                 maxLength={TITLE_HARD_LIMIT}
                 lang="bn"
-                className={`${FIELD} font-bn-sans`}
+                className={`${FIELD} font-sans`}
                 aria-describedby="push-title-help"
                 aria-invalid={titleTooLong}
               />
@@ -240,7 +240,7 @@ function NotificationsConsole() {
                 value={body}
                 onChange={(event) => setBody(event.target.value)}
                 lang="bn"
-                className={`${FIELD} font-bn-sans`}
+                className={`${FIELD} font-sans`}
                 aria-describedby="push-body-help"
               />
               <p id="push-body-help" className="mt-1 text-meta text-content-muted">
@@ -320,14 +320,14 @@ function NotificationsConsole() {
                     <li key={entry.id} className="p-4">
                       <p
                         lang="bn"
-                        className="font-bn-sans text-body-sm font-semibold text-content"
+                        className="font-sans text-body-sm font-semibold text-content"
                       >
                         {entry.title}
                       </p>
                       {entry.body && (
                         <p
                           lang="bn"
-                          className="mt-0.5 font-bn-sans text-meta text-content-secondary"
+                          className="mt-0.5 font-sans text-meta text-content-secondary"
                         >
                           {entry.body}
                         </p>
@@ -365,7 +365,7 @@ function NotificationsConsole() {
                         <Link
                           href={`/admin/articles/${entry.article.id}`}
                           lang="bn"
-                          className="pressable mt-1.5 inline-block font-bn-sans text-meta text-content-accent underline underline-offset-2"
+                          className="pressable mt-1.5 inline-block font-sans text-meta text-content-accent underline underline-offset-2"
                         >
                           {entry.article.titleBn}
                         </Link>
@@ -425,14 +425,14 @@ function NotificationsConsole() {
         <div className="rounded-md border border-line bg-surface-sunken p-3">
           <p
             lang="bn"
-            className="font-bn-sans text-body-sm font-semibold text-content"
+            className="font-sans text-body-sm font-semibold text-content"
           >
             {title}
           </p>
           {body && (
             <p
               lang="bn"
-              className="mt-0.5 font-bn-sans text-meta text-content-secondary"
+              className="mt-0.5 font-sans text-meta text-content-secondary"
             >
               {body}
             </p>
@@ -440,7 +440,7 @@ function NotificationsConsole() {
           {article && (
             <p className="mt-2 text-meta text-content-muted">
               Opens{' '}
-              <span lang="bn" className="font-bn-sans">
+              <span lang="bn" className="font-sans">
                 {article.titleBn}
               </span>
             </p>
@@ -478,14 +478,14 @@ function NotificationPreview({
         </p>
         <p
           lang="bn"
-          className="mt-1 truncate font-bn-sans text-body-sm font-semibold text-content"
+          className="mt-1 truncate font-sans text-body-sm font-semibold text-content"
         >
           {title}
         </p>
         {body && (
           <p
             lang="bn"
-            className="mt-0.5 line-clamp-2 font-bn-sans text-meta text-content-secondary"
+            className="mt-0.5 line-clamp-2 font-sans text-meta text-content-secondary"
           >
             {body}
           </p>
@@ -532,7 +532,7 @@ function ArticlePicker({
         <div className="flex items-start gap-2 rounded-sm border border-line-accent bg-surface-accent p-3">
           <p
             lang="bn"
-            className="min-w-0 flex-1 font-bn-sans text-meta text-content"
+            className="min-w-0 flex-1 font-sans text-meta text-content"
           >
             {selected.titleBn}
           </p>
@@ -586,7 +586,7 @@ function ArticlePicker({
                       setQuery('');
                     }}
                     lang="bn"
-                    className="block w-full px-3 py-2 text-left font-bn-sans text-meta text-content transition-colors duration-fast ease-out hover:bg-surface-sunken"
+                    className="block w-full px-3 py-2 text-left font-sans text-meta text-content transition-colors duration-fast ease-out hover:bg-surface-sunken"
                   >
                     {result.titleBn}
                   </button>

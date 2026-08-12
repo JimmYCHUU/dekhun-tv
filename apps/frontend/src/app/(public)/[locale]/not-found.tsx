@@ -34,7 +34,7 @@ export default async function NotFound() {
 
       <main
         id="main"
-        className="mx-auto max-w-shell px-4 py-section-lg text-center lg:px-6"
+        className="shell py-section-lg text-center"
       >
         <p className="text-label-sm font-bold uppercase tracking-wide text-content-accent">
           404

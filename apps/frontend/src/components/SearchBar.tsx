@@ -320,7 +320,7 @@ export default function SearchBar({
             className={`
               rounded-md border border-line bg-surface-sunken
               py-1.5 pl-8 pr-8
-              font-bn-sans text-body-sm text-content
+              font-sans text-body-sm text-content
               placeholder:text-content-muted
               transition-colors duration-fast ease-out
               hover:border-line-strong
@@ -408,7 +408,7 @@ export default function SearchBar({
               >
                 <span
                   className="
-                    font-bn-sans text-body-sm font-medium leading-snug
+                    font-sans text-body-sm font-medium leading-snug
                     text-content line-clamp-2
                     [&_em]:not-italic [&_em]:font-bold [&_em]:text-content-accent
                   "

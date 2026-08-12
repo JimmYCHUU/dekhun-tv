@@ -512,13 +512,13 @@ function ArticleRow({
             {breaking && (
               <span className="mr-2 inline-flex items-center gap-1 align-middle text-label-xs font-bold uppercase text-live">
                 <span
-                  className="size-1.5 rounded-full bg-live motion-safe:animate-live-pulse"
+                  className="size-1.5 rounded-full bg-live motion-safe:animate-tally-pulse"
                   aria-hidden="true"
                 />
                 Live
               </span>
             )}
-            <span lang="bn" className="font-bn-sans">
+            <span lang="bn" className="font-sans">
               {article.titleBn}
             </span>
           </span>

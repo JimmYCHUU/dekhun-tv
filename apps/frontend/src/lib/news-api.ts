@@ -1,5 +1,12 @@
 import 'server-only';
-import type { ApiResponse, Article, Category, Tag } from '@/lib/types';
+import type {
+  ApiResponse,
+  Article,
+  Category,
+  LiveState,
+  ProgrammeOccurrence,
+  Tag,
+} from '@/lib/types';
 
 /**
  * Server-side news API client.
@@ -39,6 +46,11 @@ const TIMEOUT_MS = 6_000;
  */
 export const REVALIDATE = {
   breaking: 15,
+  // Shorter than the homepage: an on-air handover is time-visible in a way a
+  // section list is not, and Next's Data Cache keys on URL, so the site-wide
+  // on-air bar's fetch is deduped across every route — one upstream request per
+  // window for the whole site, not one per page.
+  live: 20,
   homepage: 45,
   list: 60,
   article: 120,
@@ -54,6 +66,8 @@ export const TAGS = {
   tag: (slug: string) => `tag:${slug}`,
   article: (slug: string) => `article:${slug}`,
   taxonomy: 'taxonomy',
+  live: 'live',
+  schedule: 'live:schedule',
 } as const;
 
 /** Distinguishes "there is nothing" from "we could not find out". */
@@ -192,4 +206,35 @@ export function getTagsForCategory(slug: string) {
     revalidate: REVALIDATE.taxonomy,
     tags: [TAGS.taxonomy, TAGS.category(slug)],
   });
+}
+
+/**
+ * The station's live state: stream configuration, what is on now, what is next.
+ *
+ * Returns a fully-formed off-air payload rather than a failure when the feature
+ * is unconfigured, so a caller can render the designed off-air card without
+ * distinguishing "no channel" from "channel is off".
+ */
+export function getLiveState() {
+  return request<LiveState>('/live', {
+    revalidate: REVALIDATE.live,
+    tags: [TAGS.live],
+  });
+}
+
+/**
+ * A day's schedule. Five minutes of staleness is fine — a published running
+ * order does not change minute to minute, and the *current* item within it is
+ * driven by `getLiveState`, which is on a 20s window.
+ */
+export function getLiveSchedule(date?: string, days = 1) {
+  const params = new URLSearchParams();
+  if (date) params.set('date', date);
+  if (days !== 1) params.set('days', String(days));
+  const query = params.toString();
+
+  return request<ProgrammeOccurrence[]>(
+    `/live/schedule${query ? `?${query}` : ''}`,
+    { revalidate: 300, tags: [TAGS.schedule] },
+  );
 }

@@ -95,7 +95,7 @@ export default function BreakingTicker({
             tabIndex={decorative ? -1 : undefined}
             className="
               whitespace-nowrap px-5 py-2.5
-              font-bn-sans text-body-sm font-medium text-content-inverse
+              font-sans text-body-sm font-medium text-content
               underline-offset-4 hover:underline
             "
           >
@@ -109,16 +109,16 @@ export default function BreakingTicker({
   return (
     <section
       aria-label={t('region')}
-      className="bg-surface-inverse text-content-inverse"
+      className="studio"
     >
-      <div className="mx-auto flex max-w-shell items-stretch">
+      <div className="shell flex items-stretch">
         {/* The flag. Square corners and a solid fill — this is the one place
             on the site where the geometry should feel like an on-air lower
             third rather than a web component. */}
         <p className="flex shrink-0 items-center gap-2 bg-live px-4 text-label-xs font-bold uppercase text-live-contrast">
           <span
             aria-hidden="true"
-            className="size-1.5 rounded-full bg-live-contrast motion-safe:animate-live-pulse"
+            className="size-1.5 rounded-full bg-live-contrast motion-safe:animate-tally-pulse"
           />
           {t('label')}
         </p>
@@ -156,7 +156,7 @@ export default function BreakingTicker({
               mid-word. Decorative, so it never takes the pointer. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface-inverse to-transparent"
+            className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface to-transparent"
           />
         </div>
 
@@ -169,9 +169,9 @@ export default function BreakingTicker({
           aria-label={paused ? t('resume') : t('pause')}
           className="
             pressable grid w-10 shrink-0 place-items-center
-            text-content-inverse/70
+            text-content/70
             transition-colors duration-fast ease-out
-            hover:text-content-inverse
+            hover:text-content
             motion-reduce:hidden
           "
         >

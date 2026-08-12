@@ -80,13 +80,16 @@ export default async function SiteFooter({ locale }: { locale: Locale }) {
   const year = new Date().getFullYear();
 
   return (
-    // `surface-inverse` is the token's stated purpose: the footer is the one
-    // full-width slab on the page, and the 2px accent rule above it is the
-    // broadcast lower-third that separates it from the story.
-    <footer className="mt-section border-t-2 border-line-accent bg-surface-inverse text-content-inverse">
-      <div className="mx-auto max-w-shell px-4 lg:px-6">
+    // STUDIO, not `surface-inverse`. `inverse` means "the opposite of the page
+    // ground", so in dark theme it resolved to a *light* slab and the footer
+    // flipped to near-white under a near-black page. The footer is the
+    // station's own furniture; like the on-air surfaces it stays dark in both
+    // themes. The 2px accent rule above it is the lower-third that separates it
+    // from the story.
+    <footer className="studio mt-section border-t-2 border-line-accent">
+      <div className="shell">
         {/* ── Masthead ─────────────────────────────────────────────────── */}
-        <div className="grid gap-10 border-b border-content-inverse/10 py-12 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:py-14">
+        <div className="grid gap-10 border-b border-content/10 py-12 lg:grid-cols-[1.5fr_1fr] lg:gap-16 lg:py-14">
           <div>
             <Link
               href="/"
@@ -102,22 +105,22 @@ export default async function SiteFooter({ locale }: { locale: Locale }) {
                 >
                   {tSite('name')}
                 </span>
-                <span className="mt-2 text-label-sm font-semibold uppercase text-content-inverse/55">
+                <span className="mt-2 text-label-sm font-semibold uppercase text-content/55">
                   {tSite('tagline')}
                 </span>
               </span>
             </Link>
 
-            <p className="mt-6 max-w-measure text-body-sm text-content-inverse/65">
+            <p className="mt-6 max-w-measure text-body-sm text-content/65">
               {tSite('description')}
             </p>
           </div>
 
           <div className="flex flex-col items-start gap-3 lg:items-end lg:text-right">
-            <h2 className="text-label-xs font-bold uppercase text-content-inverse/60">
+            <h2 className="text-label-xs font-bold uppercase text-content/60">
               {t('stayConnected')}
             </h2>
-            <p className="max-w-[36ch] text-body-sm text-content-inverse/65">
+            <p className="max-w-[36ch] text-body-sm text-content/65">
               {t('subscribeDesc')}
             </p>
             <PushSubscribeButton className="mt-1" />
@@ -128,7 +131,7 @@ export default async function SiteFooter({ locale }: { locale: Locale }) {
         <div className="grid gap-10 py-12 md:grid-cols-[2fr_1fr] md:gap-16">
           {sections.length > 0 && (
             <nav aria-label={t('categories')}>
-              <h2 className="text-label-xs font-bold uppercase text-content-inverse/60">
+              <h2 className="text-label-xs font-bold uppercase text-content/60">
                 {t('categories')}
               </h2>
               <ul className="mt-5 grid grid-cols-2 gap-x-8 gap-y-3.5 sm:grid-cols-3">
@@ -146,7 +149,7 @@ export default async function SiteFooter({ locale }: { locale: Locale }) {
           )}
 
           <nav aria-label={t('company')}>
-            <h2 className="text-label-xs font-bold uppercase text-content-inverse/60">
+            <h2 className="text-label-xs font-bold uppercase text-content/60">
               {t('company')}
             </h2>
             <ul className="mt-5 space-y-3.5">
@@ -160,8 +163,8 @@ export default async function SiteFooter({ locale }: { locale: Locale }) {
         </div>
 
         {/* ── Imprint ──────────────────────────────────────────────────── */}
-        <div className="flex flex-col-reverse items-start gap-5 border-t border-content-inverse/10 py-7 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-label-sm text-content-inverse/55">
+        <div className="flex flex-col-reverse items-start gap-5 border-t border-content/10 py-7 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-label-sm text-content/55">
             {/* The year is passed as a string on purpose: ICU would format a
                 number, and 2026 comes back as "২,০২৬". */}
             {t('copyright', { year: String(year) })} {t('allRights')}
@@ -179,9 +182,9 @@ export default async function SiteFooter({ locale }: { locale: Locale }) {
                       aria-label={t('followOn', { network: name })}
                       className="
                         pressable grid size-9 place-items-center rounded-sm
-                        border border-content-inverse/15 text-content-inverse/70
+                        border border-content/15 text-content/70
                         transition-colors duration-fast ease-out
-                        hover:border-content-inverse/40 hover:text-content-inverse
+                        hover:border-content/40 hover:text-content
                       "
                     >
                       <Icon className="size-4" />
@@ -207,7 +210,7 @@ function FooterLink({
   return (
     <Link
       href={href}
-      className="text-body-sm text-content-inverse/70 transition-colors duration-fast ease-out hover:text-content-inverse"
+      className="text-body-sm text-content/70 transition-colors duration-fast ease-out hover:text-content"
     >
       {children}
     </Link>

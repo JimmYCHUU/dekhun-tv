@@ -86,7 +86,17 @@ async function main() {
     }
   }
 
-  // 3–4. Demo Editor and Reporter accounts.
+  // 3. Live channel and broadcast schedule.
+  //
+  // Deliberately seeded *before* the production guard below. Unlike the demo
+  // accounts, this is editorial configuration rather than committed
+  // credentials: it ships disabled, with no stream URL, and every live surface
+  // is built to degrade to a designed off-air card. So the whole feature —
+  // schedule rail, now-playing, up-next, the admin screens — is demonstrable
+  // on a fresh install before anyone has decided what the real source is.
+  await seedLiveChannel();
+
+  // 4–5. Demo Editor and Reporter accounts.
   //
   // These exist purely so a fresh developer can exercise the RBAC paths. Their
   // passwords are committed to this repository, so they must never be created
@@ -137,6 +147,130 @@ async function main() {
   }
 
   console.log('🎉 Seed complete!');
+}
+
+/**
+ * The station's day-part schedule.
+ *
+ * Gapless across 24 hours on purpose: with `airState: AUTO` the channel reads
+ * as on air whenever a programme is running, so a schedule with holes would
+ * make the feature appear broken at 03:00 rather than simply quiet.
+ *
+ * Times are Dhaka wall-clock. They are anchored to a fixed base date and
+ * written with an explicit `+06:00` so the seed produces the same schedule
+ * regardless of the machine's TZ — a `new Date('2026-01-01T07:00')` here would
+ * be interpreted in the container's zone and silently shift the whole day.
+ */
+const BASE_DATE = '2026-01-01';
+
+/** [startHH:MM, endHH:MM, bn, en, categorySlug, isRepeat] */
+const DAY_PARTS: Array<
+  [string, string, string, string, string | null, boolean]
+> = [
+  ['00:00', '06:00', 'সংবাদ পুনঃপ্রচার', 'News Replay', null, true],
+  ['06:00', '07:00', 'সকালের খবর', 'Morning News', 'breaking-news', false],
+  ['07:00', '08:30', 'সকালের বাংলাদেশ', 'Bangladesh This Morning', null, false],
+  ['08:30', '09:00', 'ব্যবসা-বাণিজ্য', 'Business Today', 'business', false],
+  ['09:00', '12:00', 'সংবাদ শিরোনাম', 'News Headlines', 'breaking-news', false],
+  ['12:00', '13:00', 'দুপুরের সংবাদ', 'Midday News', 'breaking-news', false],
+  ['13:00', '14:00', 'খেলার খবর', 'Sports Bulletin', 'sports', false],
+  ['14:00', '17:00', 'সংবাদ শিরোনাম', 'News Headlines', 'breaking-news', false],
+  ['17:00', '18:00', 'বিকেলের সংবাদ', 'Afternoon News', 'breaking-news', false],
+  ['18:00', '19:00', 'আন্তর্জাতিক প্রতিদিন', 'The World Today', 'international', false],
+  ['19:00', '20:00', 'সন্ধ্যার সংবাদ', 'Evening News', 'breaking-news', false],
+  ['20:00', '21:00', 'রাজনীতির মাঠ', 'The Political Field', 'politics', false],
+  ['21:00', '22:00', 'দেখুন সংবাদ রাত ৯টা', 'Dekhun News at Nine', 'breaking-news', false],
+  ['22:00', '23:00', 'মুখোমুখি', 'Face to Face', 'politics', false],
+  // Ends at midnight, so its base row belongs to the previous Dhaka day. This
+  // is the slot that exercises the projection window's one-day lower bound: at
+  // 23:30 it is the currently-playing programme.
+  ['23:00', '24:00', 'রাতের খবর', 'Late News', 'breaking-news', false],
+];
+
+function dhaka(time: string): Date {
+  const [h, m] = time.split(':').map(Number);
+  // 24:00 is a legitimate end-of-day boundary but not a legal hour.
+  const base = new Date(`${BASE_DATE}T00:00:00.000+06:00`);
+  return new Date(base.getTime() + (h * 60 + m) * 60_000);
+}
+
+async function seedLiveChannel() {
+  // `update: {}` is load-bearing. The container entrypoint re-runs this seed on
+  // every start, so a populated `update` would silently overwrite whatever an
+  // editor had configured in the CMS on the next deploy.
+  const channel = await prisma.liveChannel.upsert({
+    where: { slug: 'dekhun-tv' },
+    update: {},
+    create: {
+      slug: 'dekhun-tv',
+      titleBn: 'দেখুন টিভি লাইভ',
+      titleEn: 'Dekhun TV Live',
+      descriptionBn: 'দেখুন টিভির সরাসরি সম্প্রচার',
+      descriptionEn: 'The Dekhun TV live broadcast',
+      provider: 'HLS',
+      isEnabled: false,
+      airState: 'AUTO',
+      isPrimary: true,
+      offAirNoticeBn:
+        'এই মুহূর্তে সরাসরি সম্প্রচার বন্ধ রয়েছে। নিচে আজকের অনুষ্ঠানসূচি দেখে নিন।',
+      offAirNoticeEn:
+        'We are off air right now. Today’s schedule is below.',
+    },
+  });
+  console.log(`✅ Live channel: ${channel.slug} (enabled: ${channel.isEnabled})`);
+
+  // No natural unique key exists for a recurring slot, and inventing a
+  // `seedKey` column would put a seeding concern in the public schema. Seeding
+  // only into an empty schedule is idempotent in effect and — more importantly
+  // — never fights an editor who deliberately deleted a slot.
+  const existing = await prisma.programme.count({
+    where: { channelId: channel.id },
+  });
+  if (existing > 0) {
+    console.log(`ℹ️  Schedule already has ${existing} slots — leaving it alone`);
+    return;
+  }
+
+  const categories = await prisma.category.findMany({
+    select: { id: true, slug: true },
+  });
+  const categoryId = (slug: string | null) =>
+    slug ? (categories.find((c) => c.slug === slug)?.id ?? null) : null;
+
+  await prisma.programme.createMany({
+    data: DAY_PARTS.map(([from, to, titleBn, titleEn, slug, isRepeat]) => ({
+      channelId: channel.id,
+      titleBn,
+      titleEn,
+      startsAt: dhaka(from),
+      endsAt: dhaka(to),
+      recurrence: 'DAILY' as const,
+      isRepeat,
+      isPublished: true,
+      categoryId: categoryId(slug),
+    })),
+  });
+
+  // One weekly slot, deliberately landing inside the 14:00–17:00 rolling block.
+  // It exercises weekly recurrence *and* the latest-start-wins overlap rule in
+  // seeded data, so both behaviours are visible without building a fixture.
+  // 2026-01-02 is a Friday.
+  await prisma.programme.create({
+    data: {
+      channelId: channel.id,
+      titleBn: 'সপ্তাহের সেরা',
+      titleEn: 'Week in Review',
+      hostBn: 'তানভীর হাসান',
+      hostEn: 'Tanvir Hasan',
+      startsAt: new Date('2026-01-02T15:00:00.000+06:00'),
+      endsAt: new Date('2026-01-02T16:00:00.000+06:00'),
+      recurrence: 'WEEKLY',
+      isPublished: true,
+      categoryId: categoryId('politics'),
+    },
+  });
+
+  console.log(`✅ Seeded ${DAY_PARTS.length + 1} schedule slots`);
 }
 
 main()
