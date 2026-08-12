@@ -5,7 +5,6 @@
     "tagline": "Bangladesh, in two languages",
     "description": "Bangladesh's bilingual news service — politics, sport, entertainment, business and world news."
   },
-
   "nav": {
     "home": "Home",
     "video": "Video",
@@ -15,9 +14,9 @@
     "closeMenu": "Close menu",
     "mainNavigation": "Main navigation",
     "skipToContent": "Skip to main content",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "live": "Live TV"
   },
-
   "category": {
     "politics": "Politics",
     "entertainment": "Entertainment",
@@ -26,7 +25,6 @@
     "international": "World",
     "breaking-news": "Breaking"
   },
-
   "section": {
     "description": "The latest {name} news, analysis and video from Dekhun TV.",
     "topics": "Filter by topic",
@@ -35,19 +33,16 @@
     "moreStories": "More stories",
     "taggedWith": "Tagged {tag}"
   },
-
   "tag": {
     "label": "Tag",
     "description": "Every Dekhun TV story tagged {name}, newest first."
   },
-
   "breaking": {
     "label": "BREAKING",
     "region": "Breaking news",
     "pause": "Pause",
     "resume": "Resume"
   },
-
   "article": {
     "readingTime": "{minutes} min read",
     "views": "{count} views",
@@ -66,26 +61,22 @@
     "watch": "Watch",
     "duration": "{minutes}:{seconds}"
   },
-
   "time": {
     "justNow": "Just now",
     "minutesAgo": "{count, plural, one {# minute ago} other {# minutes ago}}",
     "hoursAgo": "{count, plural, one {# hour ago} other {# hours ago}}",
     "daysAgo": "{count, plural, one {# day ago} other {# days ago}}"
   },
-
   "sidebar": {
     "mostRead": "Most read",
     "latest": "Latest",
     "editorsPicks": "Editor's picks"
   },
-
   "home": {
     "latestNews": "Latest news",
     "topStories": "Top stories",
     "moreIn": "More in {category}"
   },
-
   "search": {
     "title": "Search news",
     "placeholder": "Search news…",
@@ -116,7 +107,6 @@
     "prompt": "What are you looking for?",
     "promptHint": "Search headlines, topics and the people in the news."
   },
-
   "pagination": {
     "previous": "Previous",
     "next": "Next",
@@ -125,7 +115,6 @@
     "goToPage": "Go to page {page}",
     "label": "Pagination"
   },
-
   "footer": {
     "categories": "Sections",
     "social": "Dekhun TV on social media",
@@ -141,7 +130,6 @@
     "allRights": "All rights reserved.",
     "copyright": "© {year} Dekhun TV"
   },
-
   "push": {
     "title": "Get breaking news alerts",
     "description": "Turn on notifications to hear the important stories first.",
@@ -153,18 +141,15 @@
     "failed": "We couldn't turn notifications on. Please try again shortly.",
     "subscribed": "Notifications are on"
   },
-
   "ad": {
     "label": "Advertisement",
     "placeholder": "Ad slot · {size}"
   },
-
   "pages": {
     "draftNoticeTitle": "Draft page",
     "draftNoticeBody": "The text on this page is placeholder copy. Dekhun TV must supply its own final wording before this page is published.",
     "toBeSupplied": "To be supplied"
   },
-
   "about": {
     "title": "About us",
     "metaDescription": "About Dekhun TV — our purpose, our newsroom and our editorial standards.",
@@ -192,7 +177,6 @@
       }
     }
   },
-
   "contact": {
     "title": "Contact",
     "metaDescription": "Contact Dekhun TV — newsdesk, advertising, corrections and office.",
@@ -216,7 +200,6 @@
       }
     }
   },
-
   "privacy": {
     "title": "Privacy policy",
     "metaDescription": "What Dekhun TV collects and how it is used.",
@@ -244,7 +227,6 @@
       }
     }
   },
-
   "terms": {
     "title": "Terms of use",
     "metaDescription": "The terms on which the Dekhun TV website may be used.",
@@ -272,7 +254,6 @@
       }
     }
   },
-
   "theme": {
     "label": "Theme",
     "light": "Light",
@@ -281,7 +262,6 @@
     "toggle": "Change theme",
     "current": "Theme: {mode}"
   },
-
   "language": {
     "label": "Language",
     "switchTo": "Read in {language}",
@@ -290,7 +270,6 @@
       "en": "EN"
     }
   },
-
   "error": {
     "title": "Something went wrong",
     "description": "We couldn't load this page. Please try again.",
@@ -303,9 +282,36 @@
     "emptyTag": "No stories carry this tag yet.",
     "browseSections": "Browse sections"
   },
-
   "loading": {
     "articles": "Loading stories",
     "generic": "Loading"
+  },
+  "live": {
+    "label": "LIVE",
+    "navLabel": "Live TV",
+    "onAir": "On air",
+    "offAir": "Off air",
+    "watchLive": "Watch live",
+    "nowPlaying": "Now playing",
+    "upNext": "Up next",
+    "schedule": "Today’s schedule",
+    "today": "Today",
+    "host": "Presenter",
+    "repeat": "Repeat",
+    "play": "Play the live broadcast",
+    "unmute": "Unmute",
+    "mute": "Mute",
+    "pause": "Pause",
+    "captions": "Captions",
+    "fullscreen": "Full screen",
+    "loading": "Starting the broadcast…",
+    "playbackFailed": "We could not start the broadcast. Please try again shortly.",
+    "retry": "Try again",
+    "unsupported": "Live playback is not supported in this browser.",
+    "relatedCoverage": "Related coverage",
+    "returnsAt": "Back at {time}",
+    "metaTitle": "Live TV — Dekhun TV",
+    "metaDescription": "Watch the Dekhun TV live broadcast and today’s programme schedule.",
+    "openLive": "Open the live page"
   }
 }

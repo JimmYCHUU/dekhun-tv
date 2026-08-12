@@ -105,7 +105,7 @@ export default async function TagPage({ params, searchParams }: PageProps) {
     return (
       <>
         <SiteHeader locale={locale} />
-        <main id="main" className="mx-auto max-w-shell px-4 py-section lg:px-6">
+        <main id="main" className="shell py-section">
           <h1 className="sr-only">{t('title')}</h1>
           <UnavailableNotice />
         </main>
@@ -131,7 +131,7 @@ export default async function TagPage({ params, searchParams }: PageProps) {
     <>
       <SiteHeader locale={locale} />
 
-      <main id="main" className="mx-auto max-w-shell px-4 pb-section lg:px-6">
+      <main id="main" className="shell pb-section">
         <header className="border-b border-line pb-6 pt-6 lg:pt-8">
           <Breadcrumb
             className="mb-4"

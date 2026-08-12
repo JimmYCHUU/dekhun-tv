@@ -150,6 +150,14 @@ const IconExternal = icon(
   </>,
 );
 
+const IconBroadcast = icon(
+  <>
+    <circle cx="12" cy="12" r="2" />
+    <path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7" />
+    <path d="M5.8 5.8a9 9 0 0 0 0 12.4M18.2 5.8a9 9 0 0 1 0 12.4" />
+  </>,
+);
+
 const IconPlus = icon(<path d="M12 5.5v13M5.5 12h13" />);
 
 const IconMenu = icon(<path d="M4 7h16M4 12h16M4 17h16" />);
@@ -188,6 +196,12 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     items: [
       { href: '/admin/categories', label: 'Categories', icon: IconCategories, minRole: 'EDITOR' },
       { href: '/admin/tags', label: 'Tags', icon: IconTags, minRole: 'EDITOR' },
+    ],
+  },
+  {
+    label: 'Broadcast',
+    items: [
+      { href: '/admin/live', label: 'Live TV', icon: IconBroadcast, minRole: 'EDITOR' },
     ],
   },
   {
@@ -768,7 +782,7 @@ function ShellFallback({ message }: { message: string }) {
         aria-live="polite"
         className="flex flex-col items-center gap-3 text-center"
       >
-        <Mark className="size-10 motion-safe:animate-live-pulse" />
+        <Mark className="size-10 motion-safe:animate-tally-pulse" />
         <p className="text-body-sm text-content-secondary">{message}</p>
       </div>
     </div>

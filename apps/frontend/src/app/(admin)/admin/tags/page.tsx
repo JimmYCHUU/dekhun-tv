@@ -310,7 +310,7 @@ export default function TagsAdminPage() {
                 required
                 value={nameBn}
                 onChange={(event) => setNameBn(event.target.value)}
-                className={`${FIELD} font-bn-sans`}
+                className={`${FIELD} font-sans`}
                 lang="bn"
               />
             </div>
@@ -452,7 +452,7 @@ export default function TagsAdminPage() {
                         <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                           <span
                             lang="bn"
-                            className="font-bn-sans text-body-sm font-semibold text-content"
+                            className="font-sans text-body-sm font-semibold text-content"
                           >
                             {tag.nameBn}
                           </span>
@@ -576,7 +576,7 @@ export default function TagsAdminPage() {
             <li
               key={tag.id}
               lang="bn"
-              className="rounded-xs bg-surface-sunken px-2 py-1 font-bn-sans text-meta text-content-secondary"
+              className="rounded-xs bg-surface-sunken px-2 py-1 font-sans text-meta text-content-secondary"
             >
               {tag.nameBn}
             </li>

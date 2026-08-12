@@ -731,7 +731,7 @@ export default function ArticleForm({ mode, articleId }: ArticleFormProps) {
             {draft.isBreaking && (
               <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-live px-2.5 text-label-xs font-bold uppercase text-live-contrast">
                 <span
-                  className="size-1.5 rounded-full bg-current motion-safe:animate-live-pulse"
+                  className="size-1.5 rounded-full bg-current motion-safe:animate-tally-pulse"
                   aria-hidden="true"
                 />
                 Breaking
@@ -1486,7 +1486,7 @@ function TextField({
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         aria-describedby={hint || counter ? hintId : undefined}
-        className={`${INPUT_CLASS} ${bengali ? 'font-bn-sans' : ''} ${
+        className={`${INPUT_CLASS} ${bengali ? 'font-sans' : ''} ${
           size === 'lg' ? 'text-head-xs' : ''
         }`}
       />
@@ -1533,7 +1533,7 @@ function TextAreaField({
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         aria-describedby={hint || counter ? hintId : undefined}
-        className={`${INPUT_CLASS} resize-y ${bengali ? 'font-bn-sans' : ''}`}
+        className={`${INPUT_CLASS} resize-y ${bengali ? 'font-sans' : ''}`}
       />
       <FieldFooter hintId={hintId} hint={hint} counter={counter} />
     </div>
@@ -1698,7 +1698,7 @@ function SerpPreview({
       <p
         lang={lang}
         className={`mt-0.5 line-clamp-2 text-head-xs font-medium text-content-accent ${
-          lang === 'bn' ? 'font-bn-sans' : ''
+          lang === 'bn' ? 'font-sans' : ''
         }`}
       >
         {shownTitle}
@@ -1706,7 +1706,7 @@ function SerpPreview({
       <p
         lang={lang}
         className={`mt-1 line-clamp-2 text-body-sm text-content-secondary ${
-          lang === 'bn' ? 'font-bn-sans' : ''
+          lang === 'bn' ? 'font-sans' : ''
         }`}
       >
         {shownDescription}

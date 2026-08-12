@@ -227,7 +227,7 @@ export default function CategoriesAdminPage() {
                 onChange={(event) => setNameBn(event.target.value)}
                 // The only field on this screen carrying Bengali content, so
                 // the only one that gets the Bengali stack.
-                className={`${FIELD} font-bn-sans`}
+                className={`${FIELD} font-sans`}
                 lang="bn"
               />
             </div>
@@ -389,7 +389,7 @@ export default function CategoriesAdminPage() {
                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                       <span
                         lang="bn"
-                        className="font-bn-sans text-body-sm font-semibold text-content"
+                        className="font-sans text-body-sm font-semibold text-content"
                       >
                         {node.nameBn}
                       </span>

@@ -19,6 +19,7 @@ import { SearchModule } from './modules/search/search.module';
 import { CacheModule } from './modules/cache/cache.module';
 import { HealthModule } from './modules/health/health.module';
 import { UsersModule } from './modules/users/users.module';
+import { LiveModule } from './modules/live/live.module';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { UsersModule } from './modules/users/users.module';
     NotificationsModule,
     ActivityLogModule,
     SearchModule,
+    LiveModule,
     UsersModule,
 
     // Health check (Phase 7)

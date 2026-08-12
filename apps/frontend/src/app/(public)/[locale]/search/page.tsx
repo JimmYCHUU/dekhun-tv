@@ -61,7 +61,7 @@ export default async function SearchPage({ params }: PageProps) {
     <>
       <SiteHeader locale={locale} />
 
-      <main id="main" className="mx-auto max-w-shell px-4 pb-section lg:px-6">
+      <main id="main" className="shell pb-section">
         <header className="border-b border-line pb-6 pt-6 lg:pt-8">
           <h1 className="font-bn-display text-head-lg font-bold text-content sm:text-head-xl">
             {t('title')}

@@ -67,6 +67,25 @@ export function formatDateTime(input: DateInput, locale: Locale): string {
   }).format(date);
 }
 
+/**
+ * "২০:০০" / "20:00" — a slot time in the broadcast schedule.
+ *
+ * 24-hour in both locales, deliberately. A running order is read as a
+ * sequence, and 12-hour times force the reader to decode am/pm on every row to
+ * work out what follows what. This is also the one place on the site where the
+ * numerals are always tabular, so the column of times aligns.
+ */
+export function formatTime(input: DateInput, locale: Locale): string {
+  const date = toDate(input);
+  if (!date) return '';
+  return new Intl.DateTimeFormat(localeTags[locale], {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: SITE_TIMEZONE,
+  }).format(date);
+}
+
 /** "১১ আগ" / "11 Aug" — for dense lists where the year is noise. */
 export function formatDateShort(input: DateInput, locale: Locale): string {
   const date = toDate(input);

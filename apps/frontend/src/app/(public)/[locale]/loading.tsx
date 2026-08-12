@@ -19,7 +19,7 @@ export default function HomeLoading() {
   return (
     <main id="main" aria-hidden="true">
       {/* ── Lead package ─────────────────────────────────────────────────── */}
-      <div className="mx-auto max-w-shell px-4 pt-8 lg:px-6 lg:pt-10">
+      <div className="shell pt-8 lg:pt-10">
         <div className="grid gap-x-10 gap-y-10 lg:grid-cols-12">
           <Block className="aspect-[3/4] rounded-lg sm:aspect-[16/10] lg:col-span-8" />
 
@@ -38,7 +38,7 @@ export default function HomeLoading() {
 
       {/* ── Latest + most read ───────────────────────────────────────────── */}
       <div className="mt-12 border-y border-line bg-surface-sunken lg:mt-16">
-        <div className="mx-auto max-w-shell px-4 py-12 lg:px-6 lg:py-16">
+        <div className="shell py-12 lg:py-16">
           <div className="grid gap-x-10 gap-y-12 lg:grid-cols-12">
             <div className="lg:col-span-8">
               <Block className="h-6 w-40" />
@@ -81,7 +81,7 @@ export default function HomeLoading() {
       </div>
 
       {/* ── First section block ──────────────────────────────────────────── */}
-      <div className="mx-auto max-w-shell px-4 py-12 lg:px-6 lg:py-16">
+      <div className="shell py-12 lg:py-16">
         <div className="border-t-2 border-content pb-6 pt-3.5">
           <Block className="h-7 w-44" />
         </div>
