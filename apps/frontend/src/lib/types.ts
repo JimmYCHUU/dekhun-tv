@@ -44,6 +44,8 @@ export interface Tag {
   nameBn: string;
   nameEn?: string;
   slug: string;
+  /** Only present on the list endpoint, which aggregates it. */
+  _count?: { articleTags: number };
 }
 
 export interface Article {

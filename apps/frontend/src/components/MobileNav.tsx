@@ -199,8 +199,7 @@ export default function MobileNav({
           `surface-inverse`, because the semantic inverse flips with the theme:
           in dark mode it resolves to a near-white, and a 55% white sheet over a
           near-black page washes the whole document out. Ramp steps are the one
-          part of the token layer that is deliberately theme-stable, which is
-          the same reason `.scrim-editorial` reaches for `--n-950`. */}
+          part of the token layer that is deliberately theme-stable. */}
       <button
         type="button"
         tabIndex={-1}

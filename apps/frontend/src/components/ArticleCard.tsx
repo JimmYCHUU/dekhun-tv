@@ -1,3 +1,4 @@
+import type { ElementType } from 'react';
 import Image from 'next/image';
 import { Link } from '@/i18n/routing';
 import RelativeTime from '@/components/RelativeTime';
@@ -28,16 +29,18 @@ import type { Locale } from '@/i18n/routing';
  * describes the furniture, not the type.
  *
  * That attribute is what drives the Bengali metrics in the type scale, where
- * each size carries a `:lang(bn)` correction for line-height and tracking. It
- * is also what stops a screen reader reading Bengali aloud with an English
- * voice, which it did on every English page.
+ * each size carries a `:lang(bn)` correction for font-size, line-height and
+ * tracking. It is also what stops a screen reader reading Bengali aloud with an
+ * English voice, which it did on every English page.
  */
 
 export type CardVariant =
   /** The lead. Image over a full-width headline. */
   | 'splash'
-  /** Headline set into the photograph. The one moment the page goes cinematic. */
-  | 'overlay'
+  /** The front-page hero. Headline set into a full-bleed photograph. */
+  | 'lead'
+  /** The card under the hero: label rule, headline, excerpt, photo at the foot. */
+  | 'panel'
   /** Photo above headline. The workhorse. */
   | 'stacked'
   /** Headline first, small thumbnail beside it. For rails and dense lists. */
@@ -58,11 +61,34 @@ export type CardSize = 'sm' | 'md' | 'lg' | 'xl';
  * lead size — Latin metrics on Bengali type — and that is precisely why the
  * lead headline's lines collided.
  */
+/**
+ * Image hover, asymmetric on purpose.
+ *
+ * The base duration is the *exit*, the hover duration is the *enter*: a photo
+ * that takes 200ms to settle back reads as responsive, while the slow push in
+ * reads as deliberate. The lead used to run 1200ms in both directions, which is
+ * four times the ceiling for anything a pointer drives, and the return was the
+ * half you actually noticed.
+ *
+ * `hover:` is gated on `(hover: hover)` project-wide by the
+ * `hoverOnlyWhenSupported` future flag, so a tap on a phone does not leave the
+ * image stuck mid-scale.
+ */
+const IMAGE_MOTION =
+  'object-cover transition-transform duration-menu ease-out ' +
+  'motion-safe:group-hover:duration-[700ms]';
+
 const HEADLINE: Record<CardSize, string> = {
   sm: 'text-head-xs',
   md: 'text-head-sm sm:text-head-md',
   lg: 'text-head-lg',
-  xl: 'text-head-xl sm:text-display-sm lg:text-display-md',
+  // Caps at `head-xl`, one step below the hero.
+  //
+  // `display-sm` is reserved for the front-page hero and used nowhere else, so
+  // the biggest headline on the site is always the top story of the day. This
+  // size is the section-page splash, which should read as the lead of its
+  // section — not as a second front page.
+  xl: 'text-head-lg sm:text-head-xl',
 };
 
 interface Props {
@@ -70,12 +96,30 @@ interface Props {
   locale: Locale;
   variant?: CardVariant;
   size?: CardSize;
+  /**
+   * The heading element. Defaults to `h2` for the large variants and `h3` for
+   * the small ones, which is right everywhere except the lead: the front page
+   * needs exactly one `h1` and it belongs to the top story. It had none at all
+   * while the lead was an overlay rendering `h2`.
+   */
+  as?: ElementType;
   priority?: boolean;
   showDeck?: boolean;
   className?: string;
   imageSizes?: string;
   /** Rank numeral for most-read. Set as a graphic element, not a list marker. */
   rank?: number;
+  /**
+   * Overrides the image box on `stacked`.
+   *
+   * Exists for rows whose columns are deliberately unequal. A fixed aspect
+   * ratio makes the image height a function of the column width, so a 5/4/3 row
+   * puts its three headlines at three different heights — which reads as a
+   * broken grid rather than as ranked prominence. Handing those rows a uniform
+   * height at `lg` puts the headlines back on one baseline while the widths
+   * still descend.
+   */
+  mediaClassName?: string;
 }
 
 /** Which language actually rendered, so `lang` can be set on the element. */
@@ -109,11 +153,13 @@ export default function ArticleCard({
   locale,
   variant = 'stacked',
   size = 'md',
+  as,
   priority = false,
   showDeck = false,
   className = '',
   imageSizes = '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw',
   rank,
+  mediaClassName = 'aspect-[3/2]',
 }: Props) {
   const title = pick(article.titleBn, article.titleEn, locale);
   const deck = pick(article.subHeadline, article.subHeadlineEn, locale);
@@ -153,14 +199,30 @@ export default function ArticleCard({
    */
   const Headline = <span className="headline-link">{title.text}</span>;
 
-  /* ── Overlay ──────────────────────────────────────────────────────────
-     Headline set into the photograph, protected by a two-stop scrim. Used
-     exactly once per page, on the lead. This is the moment the front page
-     stops being a newspaper and remembers it belongs to a television
-     channel — and it only works because nothing else on the page does it. */
-  if (variant === 'overlay') {
+  /* ── Lead ─────────────────────────────────────────────────────────────
+     The hero. Headline set into a full-bleed photograph.
+
+     This is a reversal, and a deliberate one. An earlier pass moved the lead
+     headline off the photograph onto the paper, which is the safer editorial
+     choice and is what the Post and the Guardian do. The brief now points at
+     Somoy News, where the hero is cinematic and the type sits in the picture —
+     so it sits in the picture. What was wrong before was not the idea, it was
+     the execution: a thin two-stop scrim that left Bengali fighting
+     photographic detail.
+
+     Three things make it hold up here. The scrim is `.scrim-hero`, weighted to
+     the bottom-left corner the type occupies. The type is in normal flow inside
+     a min-height box rather than absolutely positioned, so a tall Bengali
+     headline grows the box instead of being clipped. And the whole plate is a
+     `.studio` ground, so the dateline and label re-read the studio tokens and
+     come out correct without a single hard-coded colour. */
+  if (variant === 'lead') {
+    const Heading = as ?? 'h2';
+
     return (
-      <article className={`group relative isolate overflow-hidden bg-studio-950 ${className}`}>
+      <article
+        className={`studio group relative isolate overflow-hidden bg-studio-950 ${className}`}
+      >
         {image && (
           <Image
             src={image}
@@ -168,61 +230,114 @@ export default function ArticleCard({
             fill
             sizes="100vw"
             priority={priority}
-            className="-z-10 object-cover transition-transform duration-[1200ms] ease-out motion-safe:group-hover:scale-[1.03]"
+            className={`-z-10 ${IMAGE_MOTION} motion-safe:group-hover:scale-[1.02]`}
           />
         )}
-        {/* Two scrims, not one. A single flat overlay either washes out the
-            photograph or fails to protect the type; the vertical stop carries
-            the bottom third where the headline sits, and the horizontal one
-            covers the left edge where it starts. */}
-        <div className="scrim-editorial absolute inset-0 -z-10" aria-hidden="true" />
+        <div className="scrim-hero absolute inset-0 -z-10" aria-hidden="true" />
 
-        {/* The type is in normal flow inside a min-height box rather than
-            absolutely positioned. Absolute positioning meant a four-line
-            Bengali headline grew upward out of its container and had its first
-            lines clipped by the frame — the taller the headline, the more of it
-            disappeared. */}
         <Link
           href={href}
-          className="shell flex min-h-[26rem] flex-col justify-end py-12 sm:min-h-[32rem] lg:min-h-[38rem] lg:py-16"
+          /* The bottom padding is clearance, not taste: the panel row is
+             pulled up 56px at `sm` and 80px at `lg`, and without room below
+             the dateline the cards crop the hero's own meta line. */
+          className="shell flex min-h-[24rem] flex-col justify-end pb-10 pt-24 sm:min-h-[30rem] sm:pb-24 lg:min-h-[34rem] lg:pb-32"
         >
-          {/* Widths are absolute, not `ch`. The `ch` unit measures the "0"
-              glyph of the current font, which in a Bengali face is narrow while
-              the words are long — `max-w-[20ch]` produced a headline two words
+          {/* Widths are absolute, never `ch`. The `ch` unit measures the active
+              font's zero glyph, which is narrow in a Bengali face while the
+              words are long — `max-w-[20ch]` once produced a headline two words
               wide and eight lines deep. */}
-          <div className="max-w-[22rem] sm:max-w-[34rem] lg:max-w-[46rem]">
-            {/* The one place an eyebrow is right: over a photograph there is no
-                surrounding page furniture to establish the section. */}
+          <div className="max-w-[20rem] sm:max-w-[32rem] lg:max-w-[44rem]">
             {sectionName(article, locale) && (
-              <p className="mb-5 flex items-center gap-3">
-                <span aria-hidden="true" className="h-px w-8 bg-tally-500" />
-                <span className="dateline !text-label-sm !text-tally-400">
-                  {sectionName(article, locale)}
-                </span>
+              <p className="dateline mb-3 !text-live">
+                {sectionName(article, locale)}
               </p>
             )}
 
-            <h2
+            <Heading
               lang={title.lang}
-              className="text-head-xl font-bold text-balance text-studio-50 lg:text-display-sm"
+              className="text-head-xl font-bn-display font-semibold text-balance text-content sm:text-display-sm"
             >
               {Headline}
-            </h2>
+            </Heading>
+
+            {showDeck && deck && (
+              <p
+                lang={deck.lang}
+                className="mt-3.5 font-bn-text text-body text-pretty text-content-secondary"
+              >
+                {deck.text}
+              </p>
+            )}
+
+            <div className="mt-4">{Meta}</div>
           </div>
-
-          {showDeck && deck && (
-            <p
-              lang={deck.lang}
-              className="mt-5 hidden max-w-[56ch] font-bn-text text-lede text-studio-100 sm:block"
-            >
-              {deck.text}
-            </p>
-          )}
-
-          <div className="studio mt-6 bg-transparent">{Meta}</div>
         </Link>
 
         {isVideo && <PlayMark large />}
+      </article>
+    );
+  }
+
+  /* ── Panel ────────────────────────────────────────────────────────────
+     The card that sits under the hero.
+
+     Its order is the unusual part and the reason it works: label and time,
+     rule, headline, excerpt, and only then the photograph, at the foot. Every
+     other card on the web leads with the picture, which means a row of them
+     reads as a row of pictures with captions. Leading with type means the row
+     reads as a row of stories, and the photograph becomes the thing that closes
+     the item rather than the thing that sells it.
+
+     A real background and a hairline here, unlike every other variant — this is
+     the one place on the page that is genuinely a card, because it has to lift
+     off the hero photograph behind it. */
+  if (variant === 'panel') {
+    return (
+      <article
+        className={`group flex h-full flex-col border border-line bg-surface-raised ${className}`}
+      >
+        <Link href={href} className="flex h-full flex-col">
+          <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-2.5">
+            <span className="dateline truncate !text-live">
+              {sectionName(article, locale)}
+            </span>
+            <RelativeTime
+              className="dateline shrink-0"
+              date={article.publishedAt ?? article.createdAt}
+            />
+          </div>
+
+          <div className="px-4 pb-4 pt-3.5">
+            <h3
+              lang={title.lang}
+              className="text-head-md font-bn-display font-semibold text-balance text-content"
+            >
+              {Headline}
+            </h3>
+
+            {deck && (
+              <p
+                lang={deck.lang}
+                className="mt-2.5 line-clamp-3 font-bn-text text-body-sm text-pretty text-content-secondary"
+              >
+                {deck.text}
+              </p>
+            )}
+          </div>
+
+          {image && (
+            <div className="relative mt-auto aspect-[2/1] overflow-hidden bg-surface-sunken">
+              <Image
+                src={image}
+                alt={altText(article, locale)}
+                fill
+                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 30vw"
+                className={`${IMAGE_MOTION} motion-safe:group-hover:scale-[1.03]`}
+              />
+              {isVideo && <PlayMark />}
+            </div>
+          )}
+        </Link>
       </article>
     );
   }
@@ -231,6 +346,8 @@ export default function ArticleCard({
      Image sits above a headline that runs the full measure, the way a
      broadsheet sets its top story. */
   if (variant === 'splash') {
+    const SplashHeading = as ?? 'h2';
+
     return (
       <article className={`group ${className}`}>
         <Link href={href} className="block">
@@ -242,23 +359,29 @@ export default function ArticleCard({
                 fill
                 sizes="100vw"
                 priority={priority}
-                className="object-cover transition-transform duration-[900ms] ease-out motion-safe:group-hover:scale-[1.02]"
+                className={`${IMAGE_MOTION} motion-safe:group-hover:scale-[1.02]`}
               />
               {isVideo && <PlayMark large />}
             </div>
           )}
 
-          <h2
+          <SplashHeading
             lang={title.lang}
-            className={`font-bn-display font-bold text-content text-balance ${HEADLINE.xl}`}
+            /* semibold, not bold. At display scale 700 is a poster weight and
+               it is half of why the page read shouty; the size reduction alone
+               would not have fixed it. */
+            className={`font-bn-display font-semibold text-content text-balance ${HEADLINE.xl}`}
           >
             {Headline}
-          </h2>
+          </SplashHeading>
 
           {showDeck && deck && (
             <p
               lang={deck.lang}
-              className="mt-4 max-w-[54ch] font-bn-text text-lede text-content-secondary"
+              /* `max-w-measure`, not `54ch`: `ch` is the width of the active
+                 font's zero, which is narrow in a Bengali face while the words
+                 are long. */
+              className="mt-4 max-w-measure font-bn-text text-lede text-pretty text-content-secondary"
             >
               {deck.text}
             </p>
@@ -304,7 +427,7 @@ export default function ArticleCard({
                 alt={altText(article, locale)}
                 fill
                 sizes="84px"
-                className="object-cover transition-transform duration-panel ease-out motion-safe:group-hover:scale-[1.05]"
+                className={`${IMAGE_MOTION} motion-safe:group-hover:scale-[1.05]`}
               />
             </span>
           )}
@@ -322,15 +445,15 @@ export default function ArticleCard({
       <article className={`group ${className}`}>
         <Link href={href} className="block">
           <h3
-              lang={title.lang}
-              className={`font-bn-display font-semibold text-content ${HEADLINE[size]}`}
-            >
+            lang={title.lang}
+            className={`font-bn-display font-semibold text-content ${HEADLINE[size]}`}
+          >
             {Headline}
           </h3>
           {showDeck && deck && (
             <p
               lang={deck.lang}
-              className="mt-2 font-bn-text text-body-sm text-content-secondary"
+              className="mt-2 font-bn-text text-body-sm text-pretty text-content-secondary"
             >
               {deck.text}
             </p>
@@ -346,14 +469,16 @@ export default function ArticleCard({
     <article className={`group ${className}`}>
       <Link href={href} className="block">
         {image && (
-          <div className="relative mb-4 aspect-[3/2] overflow-hidden bg-surface-sunken">
+          <div
+            className={`relative mb-4 overflow-hidden bg-surface-sunken ${mediaClassName}`}
+          >
             <Image
               src={image}
               alt={altText(article, locale)}
               fill
               sizes={imageSizes}
               priority={priority}
-              className="object-cover transition-transform duration-[900ms] ease-out motion-safe:group-hover:scale-[1.03]"
+              className={`${IMAGE_MOTION} motion-safe:group-hover:scale-[1.03]`}
             />
             {isVideo && <PlayMark />}
           </div>
@@ -369,7 +494,7 @@ export default function ArticleCard({
         {showDeck && deck && (
           <p
             lang={deck.lang}
-            className="mt-2.5 font-bn-text text-body-sm text-content-secondary"
+            className="mt-2.5 font-bn-text text-body-sm text-pretty text-content-secondary"
           >
             {deck.text}
           </p>

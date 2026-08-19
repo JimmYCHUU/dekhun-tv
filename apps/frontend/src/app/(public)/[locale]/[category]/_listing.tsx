@@ -142,7 +142,7 @@ export async function UnavailableNotice() {
       className="rounded-lg border border-line bg-surface-sunken px-6 py-16 text-center"
     >
       <p className="text-head-sm font-bold text-content">{t('title')}</p>
-      <p className="mx-auto mt-2 max-w-prose text-body-sm text-content-secondary">
+      <p className="mx-auto mt-2 max-w-measure text-body text-pretty text-content-secondary">
         {t('offline')}
       </p>
     </div>

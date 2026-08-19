@@ -413,7 +413,7 @@ function Notice({ title, body }: { title: string; body: string }) {
   return (
     <div className="rounded-lg border border-dashed border-line px-6 py-16 text-center">
       <p className="text-head-sm font-bold text-content">{title}</p>
-      <p className="mx-auto mt-2 max-w-prose text-body-sm text-content-secondary">
+      <p className="mx-auto mt-2 max-w-measure text-body text-pretty text-content-secondary">
         {body}
       </p>
     </div>
@@ -488,7 +488,7 @@ function ResultRow({
 
         {deck && (
           <p
-            className="mt-1.5 line-clamp-2 text-body-sm text-content-secondary [&_em]:not-italic [&_em]:bg-accent/15 [&_mark]:bg-accent/15"
+            className="mt-1.5 line-clamp-2 text-body text-content-secondary [&_em]:not-italic [&_em]:bg-accent/15 [&_mark]:bg-accent/15"
             dangerouslySetInnerHTML={{ __html: sanitizeHighlight(deck) }}
           />
         )}

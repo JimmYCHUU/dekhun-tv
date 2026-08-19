@@ -187,6 +187,24 @@ export function getCategories() {
   });
 }
 
+/**
+ * Tags, for the topic rail in the masthead.
+ *
+ * The rail wants the handful of running stories the newsroom is actually
+ * chasing. Categories are the wrong source — they are the permanent furniture
+ * and the nav already lists them, so a rail built from categories says the same
+ * thing twice. Tags are editorial and change with the news, and the list
+ * endpoint already aggregates an article count per tag, so "what is the desk on
+ * right now" is answerable without inventing a `featured` flag nobody would
+ * remember to set.
+ */
+export function getTags() {
+  return request<Tag[]>('/tags', {
+    revalidate: REVALIDATE.taxonomy,
+    tags: [TAGS.taxonomy],
+  });
+}
+
 export function getCategory(slug: string) {
   return request<Category>(`/categories/${encodeURIComponent(slug)}`, {
     revalidate: REVALIDATE.taxonomy,
