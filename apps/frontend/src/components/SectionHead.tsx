@@ -41,6 +41,7 @@ export default function SectionHead({
   index,
   locale,
   className = '',
+  compact = false,
   children,
 }: {
   as?: ElementType;
@@ -55,6 +56,15 @@ export default function SectionHead({
   index?: number;
   locale: string;
   className?: string;
+  /**
+   * Rail weight rather than band weight.
+   *
+   * A rail heading sits above a narrow column of type, and the full 2px rule
+   * plus a 20px title over a 15px list makes the heading heavier than
+   * everything it introduces. Compact drops to a hairline and a mono label —
+   * enough to name the column, not enough to compete with it.
+   */
+  compact?: boolean;
   /** Extra furniture on the right, before the link — filters, a count. */
   children?: ReactNode;
 }) {
@@ -67,13 +77,21 @@ export default function SectionHead({
 
   return (
     <div
-      className={`rule-section flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 pt-4 ${className}`}
+      /* `pt-4` and no bottom padding, deliberately asymmetric. The 2px rule
+         belongs to the block *below* it, so equal air on both sides makes the
+         heading float between two blocks instead of opening one. Optical
+         balance is not mathematical balance. */
+      className={`${
+        compact ? 'rule-item pt-2.5' : 'rule-section pt-3'
+      } flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 ${className}`}
     >
       <Tag
         id={id}
         // `min-w-0` is what lets a long name shrink instead of shoving the link
         // out of the container.
-        className="flex min-w-0 items-baseline gap-3 font-bn-display text-head-md font-bold text-content"
+        className={`flex min-w-0 items-baseline gap-3 font-bn-display font-bold text-content ${
+          compact ? 'text-head-sm' : 'text-head-md'
+        }`}
       >
         {numeral && (
           <span

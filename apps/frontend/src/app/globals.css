@@ -175,9 +175,21 @@
        width. `--shell-max` only stops the lattice from becoming absurd on a
        32-inch display; at 1920 it is not reached, so the page is full-bleed
        in every real browsing context. */
-    --gutter: clamp(1.125rem, 3.2vw, 4.5rem);
+    --gutter: clamp(1rem, 2.4vw, 3rem);
     --shell-max: 120rem;
-    --measure: 66ch;
+    /* Block rhythm. The page used to put 64-96px between every block, which is
+       what made it read sparse and oversized however small the type got. A news
+       front page is dense by nature: the Post and Yahoo both sit nearer 32-56px
+       between bands, and the rule does the separating, not the air. */
+    --band: 2rem;
+    --band-lg: 3.25rem;
+    /* Absolute, not `ch`. The `ch` unit measures the active font's zero glyph,
+       which is narrow in a Bengali face while the words are long — so `66ch`
+       gave Bengali a physically narrower column than Latin from the same token.
+       ArticleCard was already bitten by this once with `max-w-[20ch]`. 36rem is
+       ~65 characters of Newsreader at 17px; Bengali gets more room because it
+       runs longer per line. */
+    --measure: 36rem;
 
     /* Hairline width. A physical 1px rule disappears on a 3× display; this
        keeps the rule optically constant across densities. */
@@ -319,6 +331,7 @@
      `type-*` scale, which is where the real damage was. */
   :lang(bn) {
     line-height: 1.75;
+    --measure: 40rem;
   }
 
   /* A single, unmistakable focus treatment. */
@@ -574,14 +587,14 @@
   }
 
   .ProseMirror h2 {
-    font-size: 1.4rem;
+    font-size: 1.5rem;
     line-height: 1.35;
     margin-top: 1.6em;
     margin-bottom: 0.4em;
   }
 
   .ProseMirror h3 {
-    font-size: 1.175rem;
+    font-size: 1.25rem;
     line-height: 1.4;
     margin-top: 1.4em;
     margin-bottom: 0.35em;
@@ -609,7 +622,7 @@
     padding-left: 1.25rem;
     font-family: var(--font-bn-display), var(--font-display), sans-serif;
     font-weight: 500;
-    font-size: 1.2rem;
+    font-size: 1.3125rem;
     line-height: 1.6;
     color: rgb(var(--text-primary));
   }

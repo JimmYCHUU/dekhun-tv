@@ -69,7 +69,21 @@ export default function Wordmark({
   const locale = useLocale() as Locale;
 
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+    /* The `em` sizes below need something to resolve against.
+       
+       Call sites size this lockup by height (`h-8 sm:h-10`), which sets the
+       mark but says nothing about type — so every `em` here was resolving
+       against the inherited 16px body size instead of the lockup. The kicker,
+       at `0.42em`, was shipping at **6.7px**: uppercase, tracked +0.22em and
+       set in the muted colour. It was not readable. The wordmark also never
+       grew at `sm:` while the mark beside it did, so the lockup came apart at
+       the breakpoint.
+       
+       An explicit font-size here anchors the whole lockup and lets it scale
+       with the mark. */
+    <span
+      className={`inline-flex items-center gap-2.5 text-[1.125rem] sm:text-[1.375rem] ${className}`}
+    >
       <Mark className="h-full w-auto shrink-0" />
 
       <span className="flex flex-col justify-center leading-none">
@@ -91,7 +105,7 @@ export default function Wordmark({
         )}
 
         {showKicker && (
-          <span className="mt-[0.15em] hidden text-[0.42em] font-semibold uppercase tracking-[0.22em] text-content-muted sm:block">
+          <span className="mt-[0.2em] hidden text-[0.5em] font-semibold uppercase tracking-[0.18em] text-content-muted sm:block">
             {locale === 'bn' ? 'DEKHUN TV' : 'দেখুন টিভি'}
           </span>
         )}

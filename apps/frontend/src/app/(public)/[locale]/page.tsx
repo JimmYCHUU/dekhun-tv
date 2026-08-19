@@ -1,5 +1,6 @@
 import type { ElementType } from 'react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { Link } from '@/i18n/routing';
 import ArticleCard from '@/components/ArticleCard';
 import SectionHead from '@/components/SectionHead';
 import BreakingTicker from '@/components/BreakingTicker';
@@ -31,10 +32,16 @@ import type { Locale } from '@/i18n/routing';
  * three-across rows tells the reader every story is worth the same, which is
  * the one thing a front page must never say. So:
  *
- *   · The lead is a full-bleed overlay — the only cinematic moment on the page,
- *     and it only reads as one because nothing else does it.
- *   · Under it, a ruled lattice: two stories with photographs against a rail of
- *     type. No second photograph competes with the lead.
+ *   · The lead runs eight columns against a four-column rail of pure type. Its
+ *     headline sits on the paper, never inside the photograph: type over an
+ *     image costs contrast, costs stories two through four their place above
+ *     the fold, and lands Bengali's matra and o-kar on photographic detail.
+ *     The lead is loud because of what it is given, not because it shouts.
+ *   · The rail carries no photographs. A second picture beside the lead argues
+ *     with it.
+ *   · Then a row of three at descending widths — 5/4/3 columns. Equal thirds
+ *     is the most recognisably generated layout there is, and narrowing
+ *     columns is how a page says "and then, less so".
  *   · Then a briefs band of pure type — the contrast that makes the lead loud.
  *   · Then section blocks alternating between a feature-led template and a
  *     four-across row.
@@ -53,14 +60,14 @@ export const revalidate = 45;
 
 /** Top-level sections shown as blocks; more than this and the page never ends. */
 const MAX_SECTIONS = 6;
-const ARTICLES_PER_SECTION = 4;
+const ARTICLES_PER_SECTION = 6;
 /**
  * Overfetch per section. Everything already used by the lead package and the
  * latest rails is dropped from a block, and that is up to ten stories — asking
  * for only one spare left a block short the moment a section was active enough
  * to appear in the rails, which is exactly the case that matters.
  */
-const SECTION_FETCH = ARTICLES_PER_SECTION + 6;
+const SECTION_FETCH = ARTICLES_PER_SECTION + 8;
 
 interface SectionBlock {
   category: Category;
@@ -112,6 +119,7 @@ export default async function HomePage({
     tError,
     tArticle,
     tSidebar,
+    tNav,
     latestResult,
     mostReadResult,
     breakingResult,
@@ -121,6 +129,7 @@ export default async function HomePage({
     getTranslations('error'),
     getTranslations('article'),
     getTranslations('sidebar'),
+    getTranslations('nav'),
     getLatestArticles(12),
     getMostReadArticles(6),
     getBreakingArticles(),
@@ -132,9 +141,11 @@ export default async function HomePage({
   const mostRead = orEmpty(mostReadResult);
 
   const lead = latest[0] ?? null;
-  const secondary = latest.slice(1, 3);
-  const leadRail = latest.slice(3, 6);
-  const briefs = latest.slice(6, 10);
+  /** The three panels that ride over the foot of the hero. */
+  const panels = latest.slice(1, 4);
+  /** The centre column under it. */
+  const secondary = latest.slice(4, 7);
+  const briefs = latest.slice(7, 12);
 
   // Every story already shown above the section blocks. Running the same
   // headline in the lead and again three blocks down reads as a bug — and the
@@ -143,25 +154,55 @@ export default async function HomePage({
   // worth doing while something is left: on a young site a section may hold
   // nothing the rails have not already used.
   const usedIds = new Set(
-    [lead, ...secondary, ...leadRail, ...briefs]
+    [lead, ...secondary, ...panels, ...briefs]
       .filter((article): article is Article => article !== null)
       .map((article) => article.id),
   );
+  /**
+   * Blocks are topped up, not just deduped.
+   *
+   * Dropping every story the rails already used is right — running the same
+   * headline twice on one page reads as a bug. But an all-or-nothing fallback
+   * left a section that had two stories left rendering as two stories, and the
+   * feature template puts those two either side of a half-empty row with a
+   * column rule running down the middle of nothing. On a young site, or any
+   * site where the desk's twelve newest stories overlap one active section,
+   * that is the normal case rather than the edge case.
+   *
+   * So: prefer unused stories, then top the block back up to a workable length
+   * from what was dropped. A story repeated at the foot of the page is a much
+   * smaller failure than a block with a hole in it.
+   */
+  const MIN_BLOCK = 4;
   const sectionBlocks = sections
     .map(({ category, articles }) => {
-      const deduped = articles.filter((article) => !usedIds.has(article.id));
-      return {
-        category,
-        articles: (deduped.length > 0 ? deduped : articles).slice(
-          0,
-          ARTICLES_PER_SECTION,
-        ),
-      };
+      const fresh = articles.filter((article) => !usedIds.has(article.id));
+      const filler = articles.filter((article) => usedIds.has(article.id));
+      const chosen =
+        fresh.length >= MIN_BLOCK
+          ? fresh
+          : [...fresh, ...filler].slice(0, Math.max(MIN_BLOCK, fresh.length));
+
+      return { category, articles: chosen.slice(0, ARTICLES_PER_SECTION) };
     })
-    .filter((block) => block.articles.length > 0);
+    /* A block that cannot fill even one row is furniture, not editing. */
+    .filter((block) => block.articles.length >= 2);
 
   const hasBriefs = briefs.length > 0;
-  const hasBand = secondary.length > 0 || leadRail.length > 0 || mostRead.length > 0;
+  /**
+   * The desk is three columns only when it has three columns of content.
+   *
+   * Most-read is the one block here that depends on accumulated behaviour
+   * rather than on publishing, so it is empty on a site that launched this
+   * morning and empty again any time the counter resets. Holding a quarter of
+   * the page open for it would leave a visible dead margin in exactly the
+   * situation where the page can least afford to look unfinished, so the centre
+   * column takes the space back instead.
+   */
+  const hasRightRail = mostRead.length > 0;
+  const centreSpan = hasRightRail ? 'lg:col-span-6' : 'lg:col-span-9';
+  const hasBand =
+    secondary.length > 0 || panels.length > 0 || mostRead.length > 0;
 
   /* Everything upstream failed. This is a degraded 200, never a 404: a
      rate-limited homepage served as "not found" is a homepage removed from the
@@ -171,12 +212,31 @@ export default async function HomePage({
       <>
         <SiteHeader locale={activeLocale} />
         <main id="main" className="shell py-section-lg">
-          <h1 className="font-bn-display text-head-lg font-bold text-content">
+          {/* Composed, not bare. This state is reached when the newsroom is
+              down and the reader is not — so it says what happened, and then
+              offers the one surface that does not depend on the article API.
+              The live channel has its own data path and is frequently still
+              up when this renders. */}
+          <p className="dateline text-live">
+            <span className="tally-dot mr-2" aria-hidden="true" />
             {tError('title')}
-          </h1>
-          <p className="mt-3 max-w-measure text-body-lg text-content-secondary">
-            {tError('offline')}
           </p>
+
+          <h1 className="mt-5 max-w-measure text-balance font-bn-display text-head-lg font-bold text-content">
+            {tError('offline')}
+          </h1>
+
+          <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+            <Link
+              href="/live"
+              className="pressable dateline !text-content underline decoration-accent decoration-2 underline-offset-[0.4em]"
+            >
+              {tNav('live')}
+            </Link>
+            <Link href="/" className="pressable dateline hover:!text-content">
+              {tError('retry')}
+            </Link>
+          </div>
         </main>
         <SiteFooter locale={activeLocale} />
       </>
@@ -198,90 +258,159 @@ export default async function HomePage({
       <BreakingTicker articles={breaking} />
 
       <main id="main">
-        {/* ═══ 00 · THE LEAD ══════════════════════════════════════════════
-            Full bleed, headline set into the photograph. The single
-            cinematic moment on the page — a channel's front page should
-            look like it belongs to a channel at least once — and it only
-            reads as one because nothing below it competes. */}
+        {/* ═══ 00 · THE HERO ══════════════════════════════════════════════
+            Full bleed, headline in the photograph, one per page. It works
+            only because nothing below it does the same thing — the moment a
+            second surface goes cinematic, neither is. */}
         {lead && (
           <Band inset={false} className="overflow-x-clip">
             <ArticleCard
               article={lead}
               locale={activeLocale}
-              variant="overlay"
+              variant="lead"
+              as="h1"
               priority
               showDeck
             />
           </Band>
         )}
 
-        {/* ═══ THE LEAD PACKAGE ═══════════════════════════════════════════
-            Two stories with photographs against a rail of pure type,
-            divided by a vertical column rule. The rail carries no images on
-            purpose: a second photograph beside the lead argues with it. */}
-        {hasBand && (secondary.length > 0 || leadRail.length > 0) && (
-          <Shell className="pt-12 lg:pt-16">
-            <Lattice ruled>
-              {secondary.length > 0 && (
-                <div className="grid gap-x-gutter gap-y-12 sm:grid-cols-2 lg:col-span-8">
-                  {secondary.map((article, index) => (
-                    <ArticleCard
-                      key={article.id}
-                      article={article}
-                      locale={activeLocale}
-                      variant="stacked"
-                      size="lg"
-                      showDeck={index === 0}
-                      imageSizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 34vw"
-                    />
-                  ))}
-                </div>
-              )}
-
-              {leadRail.length > 0 && (
-                <div className="rules-y lg:col-span-4">
-                  {leadRail.map((article) => (
-                    <ArticleCard
-                      key={article.id}
-                      article={article}
-                      locale={activeLocale}
-                      variant="text"
-                      size="md"
-                    />
-                  ))}
-                </div>
-              )}
-            </Lattice>
-          </Shell>
-        )}
-
-        {/* ═══ THE BRIEFS BAND ════════════════════════════════════════════
-            A quiet passage. Four columns of headlines under one heavy rule,
-            separated by vertical hairlines — no images at all.
-
-            This is the row that was visibly broken: `lg:rules-between-x`
-            never compiled, so the reset it existed to perform never fired
-            and items 2–4 sat 48px below item 1 with a stray rule above
-            them. It is now the `Lattice ruled` primitive, whose utilities
-            are registered with Tailwind and therefore actually ship. */}
-        {hasBriefs && (
-          <Shell className="mt-16 lg:mt-24">
-            <SectionHead
-              as={BriefsHeading}
-              title={t('latestNews')}
-              index={nextSlot()}
-              locale={activeLocale}
-            />
-            <Lattice ruled className="mt-8 lg:grid-cols-4">
-              {briefs.map((article) => (
+        {/* ═══ THE PANEL ROW ══════════════════════════════════════════════
+            Three cards riding up over the foot of the hero. The overlap is
+            the join between the two: without it the hero ends and a grid
+            begins, and the page reads as two pages. Pulled up only from
+            `sm` — at phone width there is no hero left to overlap. */}
+        {panels.length > 0 && (
+          <Shell className="relative z-10 sm:-mt-14 lg:-mt-20">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {panels.map((article) => (
                 <ArticleCard
                   key={article.id}
                   article={article}
                   locale={activeLocale}
-                  variant="text"
-                  size="sm"
+                  variant="panel"
+                  /* The third card is the one that falls off a two-up grid
+                     and sits alone on a half-width row. Letting it span both
+                     columns there is better than leaving a hole. */
+                  className="max-sm:last:col-span-full sm:last:max-lg:col-span-2"
                 />
               ))}
+            </div>
+          </Shell>
+        )}
+
+        {/* ═══ THE DESK ═══════════════════════════════════════════════════
+            The dense middle of the page, and the part the brief is really
+            about. Three columns at `lg`: latest down the left, the editorial
+            run in the centre, most-read on the right.
+
+            Rails on both flanks is what the Post and Yahoo both do, and it is
+            what makes a front page feel like it holds a day's news rather
+            than nine stories. Everything here is type and hairlines — no
+            second photograph competes with the hero. */}
+        {hasBand && (
+          <Shell className="mt-band lg:mt-band-lg">
+            <Lattice ruled>
+              {/* Left rail — the wire. */}
+              {briefs.length > 0 && (
+                <div className="lg:col-span-3">
+                  <SectionHead
+                    as={BriefsHeading}
+                    title={t('latestNews')}
+                    index={nextSlot()}
+                    locale={activeLocale}
+                    compact
+                  />
+                  <div className="rules-y mt-3.5">
+                    {briefs.map((article) => (
+                      <ArticleCard
+                        key={article.id}
+                        article={article}
+                        locale={activeLocale}
+                        variant="text"
+                        size="sm"
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Centre — stories with pictures, at reading weight. */}
+              {secondary.length > 0 && (
+                <div className={centreSpan}>
+                  {/* The feature opens the column. */}
+                  <ArticleCard
+                    article={secondary[0]}
+                    locale={activeLocale}
+                    variant="stacked"
+                    size="lg"
+                    showDeck
+                    imageSizes={
+                      hasRightRail
+                        ? '(max-width: 1024px) 100vw, 42vw'
+                        : '(max-width: 1024px) 100vw, 62vw'
+                    }
+                    /* 2:1, not the stacked default of 3:2. Across half the
+                       page a 3:2 photograph is taller than everything under
+                       it and turns the centre column back into the picture
+                       grid this redesign is getting away from. */
+                    mediaClassName="aspect-[2/1]"
+                  />
+
+                  {/* The rest run as thumbnail rows beneath it, and go two-up
+                      when the column is wide — which it is whenever most-read
+                      has stood down and handed its three columns back. A single
+                      row across nine columns strands the picture half a screen
+                      from its own headline. */}
+                  {secondary.length > 1 && (
+                    <div
+                      className={`mt-5 grid gap-x-gutter ${
+                        hasRightRail ? '' : 'sm:grid-cols-2'
+                      }`}
+                    >
+                      {secondary.slice(1).map((article) => (
+                        <ArticleCard
+                          key={article.id}
+                          article={article}
+                          locale={activeLocale}
+                          variant="inline"
+                          size="md"
+                          className={
+                            hasRightRail
+                              ? 'rule-item pt-4 first:border-0 first:pt-0'
+                              : 'rule-item pt-4 first:border-0 first:pt-0 sm:[&:nth-child(2)]:border-0 sm:[&:nth-child(2)]:pt-0'
+                          }
+                        />
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Right rail — most read, ranked. */}
+              {hasRightRail && (
+                <div className="lg:col-span-3">
+                  <SectionHead
+                    title={tSidebar('mostRead')}
+                    index={nextSlot()}
+                    locale={activeLocale}
+                    compact
+                  />
+                  <ol className="rules-y mt-3.5">
+                    {mostRead.slice(0, 5).map((article, index) => (
+                      <li key={article.id}>
+                        <ArticleCard
+                          article={article}
+                          locale={activeLocale}
+                          variant="inline"
+                          size="sm"
+                          rank={index + 1}
+                        />
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </Lattice>
           </Shell>
         )}
@@ -305,7 +434,7 @@ export default async function HomePage({
             <Shell
               key={block.category.id}
               as="section"
-              className="mt-16 lg:mt-24"
+              className="mt-band lg:mt-band-lg"
               aria-labelledby={`section-${block.category.slug}`}
             >
               <SectionHead
@@ -319,41 +448,54 @@ export default async function HomePage({
               />
 
               {leadsWithFeature ? (
-                <Lattice ruled className="mt-8">
-                  <div className="lg:col-span-7">
+                <Lattice ruled className="mt-5">
+                  <div className="lg:col-span-5">
                     <ArticleCard
                       article={first}
                       locale={activeLocale}
                       variant="stacked"
-                      size="lg"
+                      size="md"
                       showDeck
-                      imageSizes="(max-width: 1024px) 100vw, 55vw"
+                      imageSizes="(max-width: 1024px) 100vw, 40vw"
+                      /* 2:1, not the stacked default of 3:2. Half the page
+                         wide, a 3:2 photograph stands 740px tall and turns a
+                         section block into a poster. */
+                      mediaClassName="aspect-[2/1]"
                     />
                   </div>
                   {rest.length > 0 && (
-                    <div className="rules-y lg:col-span-5">
-                      {rest.map((article) => (
-                        <ArticleCard
-                          key={article.id}
-                          article={article}
-                          locale={activeLocale}
-                          variant="inline"
-                          size="sm"
-                        />
-                      ))}
+                    /* Two up. A single column of headline-plus-thumbnail
+                       across seven columns of a 1920 shell puts the picture a
+                       third of a metre from the words it belongs to, with
+                       nothing in between. Splitting the rail closes that gap
+                       and doubles what the block holds. */
+                    <div className="lg:col-span-7">
+                      <div className="grid gap-x-gutter sm:grid-cols-2">
+                        {rest.map((article) => (
+                          <ArticleCard
+                            key={article.id}
+                            article={article}
+                            locale={activeLocale}
+                            variant="inline"
+                            size="sm"
+                            className="rule-item pt-4 first:border-0 first:pt-0 sm:[&:nth-child(2)]:border-0 sm:[&:nth-child(2)]:pt-0"
+                          />
+                        ))}
+                      </div>
                     </div>
                   )}
                 </Lattice>
               ) : (
-                <Lattice ruled className="mt-8 lg:grid-cols-4">
+                <Lattice ruled className="mt-5 lg:grid-cols-4">
                   {block.articles.map((article) => (
                     <ArticleCard
                       key={article.id}
                       article={article}
                       locale={activeLocale}
                       variant="stacked"
-                      size="md"
+                      size="sm"
                       imageSizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 23vw"
+                      mediaClassName="aspect-[3/2] lg:aspect-[16/10]"
                     />
                   ))}
                 </Lattice>
@@ -362,39 +504,7 @@ export default async function HomePage({
           );
         })}
 
-        {/* ═══ MOST READ ══════════════════════════════════════════════════
-            A sunken band that changes the ground under the reader. The
-            ranking numerals are set in mono and do all the ornamenting, so
-            the column needs nothing else. */}
-        {mostRead.length > 0 && (
-          <Band
-            ground="sunken"
-            className="mt-16 py-16 lg:mt-24 lg:py-24"
-            aria-labelledby="most-read"
-          >
-            <SectionHead
-              id="most-read"
-              title={tSidebar('mostRead')}
-              index={nextSlot()}
-              locale={activeLocale}
-            />
-            <ol className="mt-8 grid gap-x-gutter gap-y-9 sm:grid-cols-2 lg:grid-cols-3">
-              {mostRead.map((article, index) => (
-                <li key={article.id}>
-                  <ArticleCard
-                    article={article}
-                    locale={activeLocale}
-                    variant="inline"
-                    size="sm"
-                    rank={index + 1}
-                  />
-                </li>
-              ))}
-            </ol>
-          </Band>
-        )}
-
-        <div className="h-20 lg:h-28" />
+        <div className="h-12 lg:h-16" />
       </main>
 
       <SiteFooter locale={activeLocale} />

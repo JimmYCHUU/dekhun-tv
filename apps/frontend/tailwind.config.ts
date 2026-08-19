@@ -43,6 +43,21 @@ type TypeStep = {
   size: string;
   lh: string;
   ls?: string;
+  /**
+   * Bengali font-size.
+   *
+   * Bengali sets optically smaller than Latin at the same px — the counters are
+   * tighter and the matra eats the top of the em box — so an interface tuned on
+   * Latin renders Bengali a step small. Correcting only the leading, which is
+   * what this table used to do, fixes the collisions and leaves the size wrong.
+   *
+   * The correction is deliberately NOT a flat multiplier. The optical deficit is
+   * largest at label sizes and vanishes by the time a headline is 40px, so the
+   * uplift runs +9% at 11px and tapers to nothing above `head-lg`. A flat +8%
+   * would have made the display sizes louder, which is the opposite of what a
+   * front page needs.
+   */
+  bnSize?: string;
   /** Bengali line-height. Required on anything that can hold a headline. */
   bnLh?: string;
   /** Bengali letter-spacing. Defaults to 0 whenever `ls` is negative. */
@@ -52,68 +67,96 @@ type TypeStep = {
 const TYPE: Record<string, TypeStep> = {
   // Furniture. Mono, tracked out, tabular — datelines, timecodes, on-air
   // state, section numerals.
-  'label-xs': { size: '0.6875rem', lh: '1.2', ls: '0.14em', bnLs: '0.02em' },
-  'label-sm': { size: '0.75rem', lh: '1.25', ls: '0.12em', bnLs: '0.02em' },
+  'label-xs': {
+    size: '0.625rem',
+    lh: '1.2',
+    ls: '0.13em',
+    bnSize: '0.6875rem',
+    bnLs: '0.02em',
+  },
+  'label-sm': {
+    size: '0.6875rem',
+    lh: '1.25',
+    ls: '0.11em',
+    bnSize: '0.75rem',
+    bnLs: '0.02em',
+  },
 
   // Running text.
-  meta: { size: '0.8125rem', lh: '1.45', bnLh: '1.7' },
-  'body-sm': { size: '0.875rem', lh: '1.6', bnLh: '1.8' },
-  body: { size: '1rem', lh: '1.65', bnLh: '1.85' },
-  'body-lg': { size: '1.0625rem', lh: '1.8', bnLh: '1.95' },
+  meta: { size: '0.75rem', lh: '1.45', bnSize: '0.8125rem', bnLh: '1.65' },
+  'body-sm': { size: '0.8125rem', lh: '1.55', bnSize: '0.875rem', bnLh: '1.75' },
+  body: { size: '0.9375rem', lh: '1.6', bnSize: '1rem', bnLh: '1.8' },
+  'body-lg': { size: '1rem', lh: '1.7', bnSize: '1.0625rem', bnLh: '1.9' },
   lede: {
-    size: 'clamp(1.0625rem, 0.9rem + 0.55vw, 1.3125rem)',
-    lh: '1.55',
+    size: 'clamp(1rem, 0.9rem + 0.32vw, 1.125rem)',
+    lh: '1.5',
     ls: '-0.006em',
-    bnLh: '1.75',
+    bnSize: 'clamp(1.0625rem, 0.95rem + 0.35vw, 1.1875rem)',
+    bnLh: '1.7',
   },
 
-  // Headlines. Fluid from `head-md` up: a front page that steps at breakpoints
-  // reads as a set of layouts, not one layout.
-  'head-xs': { size: '1.0625rem', lh: '1.35', ls: '-0.005em', bnLh: '1.5' },
-  'head-sm': { size: '1.1875rem', lh: '1.3', ls: '-0.008em', bnLh: '1.45' },
+  // Headlines.
+  //
+  // Measured against the sites this page is meant to sit beside: the Washington
+  // Post runs its workhorse card headline at 20px, the NY Post at 15px, Yahoo
+  // at 16px. This scale used to run its equivalent at 27px — a third larger
+  // than the Post's — which is why the page read big and thin instead of dense
+  // and edited. `head-md` is the workhorse and it is now 20px, exactly there.
+  'head-xs': {
+    size: '0.875rem',
+    lh: '1.4',
+    ls: '-0.003em',
+    bnSize: '0.9375rem',
+    bnLh: '1.55',
+  },
+  'head-sm': {
+    size: '1rem',
+    lh: '1.35',
+    ls: '-0.006em',
+    bnSize: '1.0625rem',
+    bnLh: '1.5',
+  },
   'head-md': {
-    size: 'clamp(1.375rem, 1.15rem + 0.7vw, 1.625rem)',
-    lh: '1.22',
-    ls: '-0.014em',
-    bnLh: '1.38',
+    size: 'clamp(1.125rem, 1.02rem + 0.32vw, 1.25rem)',
+    lh: '1.28',
+    ls: '-0.011em',
+    bnSize: 'clamp(1.1875rem, 1.08rem + 0.34vw, 1.3125rem)',
+    bnLh: '1.42',
   },
   'head-lg': {
-    size: 'clamp(1.75rem, 1.35rem + 1.3vw, 2.25rem)',
-    lh: '1.15',
-    ls: '-0.018em',
-    bnLh: '1.32',
+    size: 'clamp(1.375rem, 1.2rem + 0.55vw, 1.625rem)',
+    lh: '1.22',
+    ls: '-0.015em',
+    bnSize: 'clamp(1.4375rem, 1.26rem + 0.58vw, 1.6875rem)',
+    bnLh: '1.36',
   },
+  // At and above `head-xl` the Bengali size correction stops: the deficit is
+  // gone at this scale, and a front page reads shouty long before it reads
+  // small. Leading is still corrected — that part never stops mattering.
   'head-xl': {
-    size: 'clamp(2.125rem, 1.55rem + 1.9vw, 3rem)',
-    lh: '1.1',
-    ls: '-0.022em',
-    bnLh: '1.28',
+    size: 'clamp(1.625rem, 1.35rem + 0.9vw, 2rem)',
+    lh: '1.18',
+    ls: '-0.019em',
+    bnLh: '1.3',
   },
 
-  // Display. The lead story and nothing else.
+  // Display. The hero, and nothing else on the site.
+  //
+  // The scale once carried `display-md` at 80px and `display-lg` at 104px. Both
+  // are poster scale, both are deleted. A lead earns dominance from the size of
+  // its photograph and the quiet around it, not from headline size.
   'display-sm': {
-    size: 'clamp(2.5rem, 1.75rem + 2.5vw, 3.75rem)',
-    lh: '1.04',
-    ls: '-0.028em',
-    bnLh: '1.24',
-  },
-  'display-md': {
-    size: 'clamp(3rem, 1.9rem + 3.6vw, 5rem)',
-    lh: '1',
-    ls: '-0.032em',
-    bnLh: '1.22',
-  },
-  'display-lg': {
-    size: 'clamp(3.5rem, 1.9rem + 5.2vw, 6.5rem)',
-    lh: '0.96',
-    ls: '-0.036em',
-    bnLh: '1.2',
+    size: 'clamp(1.875rem, 1.4rem + 1.5vw, 2.75rem)',
+    lh: '1.12',
+    ls: '-0.024em',
+    bnLh: '1.26',
   },
 };
 
 const typeUtilities = Object.fromEntries(
   Object.entries(TYPE).map(([name, s]) => {
     const bn: Record<string, string> = {};
+    if (s.bnSize) bn.fontSize = s.bnSize;
     if (s.bnLh) bn.lineHeight = s.bnLh;
     // Any negative tracking is neutralised for Bengali unless a value is given
     // explicitly. This is the rule that stops conjuncts collapsing.
@@ -138,6 +181,16 @@ const config: Config = {
   // setting is resolved for them. That is what lets the dark palette be
   // declared exactly once in globals.css instead of twice.
   darkMode: ['class', '[data-theme="dark"]'],
+
+  /**
+   * `hover:` compiles to `@media (hover: hover)`.
+   *
+   * Without this, a tap on a touch device fires `:hover` and leaves it stuck —
+   * so a tapped headline keeps its underline and a tapped photograph stays
+   * scaled until something else is touched. Setting it here fixes every hover
+   * variant in the codebase at once instead of per component.
+   */
+  future: { hoverOnlyWhenSupported: true },
 
   content: [
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
@@ -319,8 +372,10 @@ const config: Config = {
 
       spacing: {
         gutter: 'var(--gutter)',
-        section: '4.5rem',
-        'section-lg': '7rem',
+        section: '2.75rem',
+        'section-lg': '4.5rem',
+        band: 'var(--band)',
+        'band-lg': 'var(--band-lg)',
       },
     },
   },
@@ -430,7 +485,9 @@ const config: Config = {
             fontFamily: 'var(--font-bn-display), sans-serif',
             letterSpacing: '0.02em',
             textTransform: 'none',
-            fontSize: '0.75rem',
+            // In step with `label-sm`'s bnSize. Furniture that drifts out of
+            // the scale is how the scale stops being one.
+            fontSize: '0.8125rem',
           },
         },
 
@@ -454,7 +511,9 @@ const config: Config = {
           backgroundRepeat: 'no-repeat',
           backgroundPosition: '0 100%',
           backgroundSize: '0% 1px',
-          transition: 'background-size var(--dur-panel) var(--ease-out)',
+          // A hover belongs in the 150-250ms band. At --dur-panel (280ms) the
+          // underline was still travelling after the reader had moved on.
+          transition: 'background-size var(--dur-menu) var(--ease-out)',
           '@media (hover: hover) and (pointer: fine)': {
             '.group:hover &': { backgroundSize: '100% 1px' },
           },
@@ -477,14 +536,19 @@ const config: Config = {
           '&:focus': { transform: 'translateY(0)' },
         },
 
-        /* Layered scrim for text over photography. A single flat overlay
-           either washes out the image or fails to protect the text; two stops,
-           weighted toward the corner the text occupies, do both. Uses the
-           studio ramp so it stays the same over a photo in either theme. */
-        '.scrim-editorial': {
+        /* Hero scrim.
+           
+           Heavier than the two-stop gradient this replaces, and weighted to the
+           bottom-left where the type actually sits. Bengali is the reason: the
+           matra rides above the em box and the o-kar drops below the baseline,
+           so a Bengali headline occupies more of the band it is set in than a
+           Latin one and needs a deeper floor of protection under it. Built from
+           the studio ramp, not `surface-inverse`, so it stays dark over a photo
+           in either theme. */
+        '.scrim-hero': {
           background: [
-            'linear-gradient(to top, rgb(var(--s-950) / 0.9) 0%, rgb(var(--s-950) / 0.58) 30%, rgb(var(--s-950) / 0.1) 66%, transparent 100%)',
-            'linear-gradient(to right, rgb(var(--s-950) / 0.55) 0%, transparent 62%)',
+            'linear-gradient(to top, rgb(var(--s-950) / 0.94) 0%, rgb(var(--s-950) / 0.86) 22%, rgb(var(--s-950) / 0.55) 48%, rgb(var(--s-950) / 0.18) 74%, rgb(var(--s-950) / 0.06) 100%)',
+            'linear-gradient(to right, rgb(var(--s-950) / 0.72) 0%, rgb(var(--s-950) / 0.28) 45%, transparent 78%)',
           ].join(','),
         },
 

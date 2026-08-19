@@ -111,7 +111,7 @@ export default async function SiteFooter({ locale }: { locale: Locale }) {
               </span>
             </Link>
 
-            <p className="mt-6 max-w-measure text-body-sm text-content/65">
+            <p className="mt-6 max-w-measure text-body text-pretty text-content/65">
               {tSite('description')}
             </p>
           </div>
